@@ -1,10 +1,30 @@
 /**
- * 共用的畫面工具：建 DOM、toast、對話框。
+ * 共用的畫面工具：建 DOM、toast、對話框、錯誤訊息。
  *
  * 刻意不用樣板字串 + innerHTML 組畫面：地點名稱、地址、行程名稱都來自外部資料或
  * 使用者輸入，用 innerHTML 就是 XSS 洞。這裡一律用 createElement + textContent，
  * 內容永遠是文字、不會被當成標記解析。
  */
+
+import { ApiError } from './api.js';
+
+/** 給使用者看的錯誤（「請先按取得目前位置」之類）。訊息本身就是要顯示的字。 */
+export class UserError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'UserError';
+  }
+}
+
+/**
+ * 錯誤要顯示的字。後端和連線的錯誤（ApiError）、UserError 用它自己的訊息；
+ * 其他的是程式的錯，內部訊息（「Cannot read properties of undefined」）不給使用者看。
+ */
+export function errorMessage(err, fallback = '發生錯誤，請再試一次。') {
+  if (err instanceof ApiError || err instanceof UserError) return err.message;
+  console.error(err);
+  return fallback;
+}
 
 /**
  * el('div', {class: 'card'}, [子元素或字串...])
@@ -145,6 +165,11 @@ export function confirmDialog({ title, body, confirmText = '確認', cancelText 
     document.body.append(layer);
     confirmBtn.focus();
   });
+}
+
+/** 關掉目前的對話框（當作按了取消）。換畫面時呼叫，見 main.js 的 renderApp。 */
+export function closeDialog() {
+  openDialog?.(false);
 }
 
 /** 只有一個「確認」的告知對話框。 */

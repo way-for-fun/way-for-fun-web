@@ -61,6 +61,12 @@ test('程式只能從自己來，而且不准行內程式', () => {
   }
 });
 
+test('樣式只能從自己來，而且不准行內樣式', () => {
+  const csp = policy();
+  assert.deepEqual(csp['style-src'], ["'self'"]);
+  assert.doesNotMatch(html, /<style\b|\sstyle="/, 'index.html 不能有 <style> 或 style 屬性（CSP 會擋下）');
+});
+
 test('外部資源：只放行 Maps Embed 的 iframe，不載外部樣式表', () => {
   const csp = policy();
   assert.deepEqual(csp['frame-src'], ['https://www.google.com']);

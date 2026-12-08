@@ -107,6 +107,8 @@ h1, h2, h3 { margin: 0; line-height: 1.3; }
 }
 
 .page-title { font-size: 22px; font-weight: 700; }
+/* 換畫面時焦點放在標題上（給讀螢幕軟體用），標題本身不是能操作的東西，不畫外框。 */
+.page-title[tabindex="-1"]:focus { outline: none; }
 .section-title { font-size: 17px; font-weight: 700; }
 .muted { color: var(--ink-soft); margin: 0; }
 .small { font-size: 14px; }
@@ -196,21 +198,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .btn--primary:hover { background: var(--accent-strong); }
 .btn--ghost { background: var(--surface); color: var(--ink); border-color: var(--border); }
 .btn--danger { background: var(--danger); color: #fff; }
-.btn--small { min-height: 40px; padding: 8px 12px; font-size: 14px; }
+/* 小按鈕也要 44px 高，手機上手指才按得到。 */
+.btn--small { min-height: 44px; padding: 8px 12px; font-size: 14px; }
 .btn--block { width: 100%; }
-.btn:disabled { opacity: .55; cursor: not-allowed; }
-.btn.is-busy { cursor: progress; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+/* 忙碌中（「確認條件中…」）可能要顯示好幾十秒，不能淡到看不清楚：靠文字和游標表示在跑。 */
+.btn.is-busy, .btn.is-busy:disabled { opacity: 1; cursor: progress; }
 
+/* 長得像連結的文字按鈕。點擊範圍撐到 44px 高，用負 margin 讓版面不變。 */
 .linklike {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 4px;
   background: none;
   border: none;
-  padding: 0;
   font: inherit;
   color: var(--accent-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
 }
+/* .linklike 的 font: inherit 跟 .small 權重一樣而且寫在後面，會把 .small 的字級蓋掉。 */
+.linklike.small { font-size: 14px; }
 
 /* ── 標籤 ───────────────────────────────────────────────── */
 
@@ -281,7 +292,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   gap: 8px;
   z-index: 100;
   width: min(92vw, 420px);
+  /* toast 只是告知，不擋底下的按鈕（例如選取列的「排行程」）。 */
+  pointer-events: none;
 }
+/* 推薦結果頁的選取列在底部時，toast 往上移，不蓋住它。 */
+body:has(.selection-bar:not([hidden])) .toast-layer { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .toast {
   background: var(--ink);
   color: #fff;
@@ -328,3 +343,187 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   gap: 6px 14px;
   border-top: 1px solid var(--border-soft);
 }
+.footer .linklike { font-size: 13px; }
+
+/* ── 表單的小零件 ───────────────────────────────────────── */
+
+.chips--tight { flex-wrap: nowrap; }
+.chips--tight .chip { min-width: 52px; justify-content: center; }
+
+[hidden] { display: none !important; }
+
+input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px; }
+
+/* ── 出發地 ─────────────────────────────────────────────── */
+
+.origin { display: flex; flex-direction: column; gap: 10px; }
+.origin__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.origin__selected { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.origin__panel > .btn { align-self: flex-start; }
+
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.suggestion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.suggestion:hover, .suggestion:focus-visible { background: var(--accent-soft); }
+.suggestion__sub { font-size: 13px; color: var(--ink-faint); }
+.suggestions__attribution { padding: 4px 10px 2px; text-align: right; }
+
+/* 「Google Maps」標示：Google 規定不翻譯、不改字。用系統字型、中性的灰色，跟內容分得開。 */
+.attribution {
+  font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  /* 放在粗體的標題旁（交通時間）也不能跟著變粗：Google 規定 400。 */
+  font-weight: 400;
+  font-style: normal;
+  color: #5e5e5e;
+  white-space: nowrap;
+}
+
+/* ── 推薦結果 ───────────────────────────────────────────── */
+
+.summary { gap: 4px; }
+
+.notes {
+  margin: 0;
+  padding: 10px 12px 10px 28px;
+  border-radius: var(--radius-sm);
+  background: var(--info-soft);
+  color: var(--info);
+  font-size: 13px;
+}
+.notes:empty { display: none; }
+.notes li + li { margin-top: 4px; }
+
+.filters {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 0 12px;
+}
+.filters > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* summary 設成 flex 之後，Chrome、Firefox 不畫展開的三角形，看不出點得開：自己畫一個，各平台一致。 */
+.filters > summary, .side > summary { list-style: none; }
+.filters > summary::-webkit-details-marker, .side > summary::-webkit-details-marker { display: none; }
+.filters > summary::after, .side > summary::after { content: '▸'; margin-left: auto; padding-left: 8px; color: var(--ink-faint); }
+.filters[open] > summary::after, .side[open] > summary::after { content: '▾'; }
+.filters[open] { padding-bottom: 12px; }
+.filters[open] > .field + .field { margin-top: 12px; }
+
+.place { gap: 10px; }
+.place__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.place__name { font-size: 17px; font-weight: 700; }
+.place__distance { font-size: 13px; color: var(--ink-faint); white-space: nowrap; }
+.place__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.place__fit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.place__sources { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--ink-faint); }
+.place__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.score {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--ink-soft);
+}
+.score--3, .score--2 { background: var(--accent-soft); color: var(--accent-strong); }
+.score--0 { background: var(--danger-soft); color: var(--danger); }
+.score__dots { display: inline-flex; gap: 3px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
+.dot--on { background: currentColor; }
+
+.tag-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tag-line {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  background: var(--info-soft);
+  color: var(--info);
+}
+.tag-line--block { background: var(--danger-soft); color: var(--danger); }
+.tag-line--warn { background: var(--warn-soft); color: var(--warn); }
+.tag-line__level { flex: none; font-weight: 700; }
+
+.travel { display: flex; flex-direction: column; gap: 4px; }
+.travel__title { font-weight: 600; font-size: 15px; }
+.travel__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.travel__line { display: flex; gap: 8px; }
+.travel__mode { flex: none; min-width: 5.5em; font-weight: 600; color: var(--ink-soft); }
+.travel__line--no_route, .travel__line--unavailable { color: var(--ink-faint); }
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 14px;
+}
+.facts dt { color: var(--ink-faint); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.embed iframe {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.side { border-top: 1px solid var(--border-soft); padding-top: 8px; }
+.side > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
+.side[open] > .list { margin-top: 8px; }
+
+.selection-bar {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
+  z-index: 20;
+}
+
+.plain-list { margin: 0; padding-left: 20px; }

@@ -9,7 +9,8 @@
 #
 # ★ script-src 沒有 'unsafe-inline'：頁面裡不能有直接寫在 HTML 裡的程式。部署設定因此寫成
 #   index.html 裡的 JSON，由 js/site-config.js 讀出來。
-# ★ style-src 有 'unsafe-inline'：程式裡有少數元素直接設 style 屬性。樣式被注入的風險遠小於程式。
+# ★ style-src 也沒有 'unsafe-inline'：樣式全部在 style.css，程式不直接設 style 屬性、不插 <style>。
+#   要是哪天出現 HTML 注入，也不能用行內樣式偽造版面（tests/site-config.test.mjs 會擋）。
 # ★ 換後端主機時要改 connect-src，否則頁面打不了任何 API（tests/site-config.test.mjs 會比對
 #   index.html 寫的主機）。
 # ★ Referrer-Policy 維持 strict-origin-when-cross-origin：Maps Embed 金鑰限定 referrer，
@@ -18,7 +19,7 @@
 # ★ 本機開發用 python3 -m http.server，不套這些標頭。用 wrangler dev 預覽時會套，這時頁面打的
 #   本機後端（localhost:5010）不在 connect-src 裡，會被擋下。
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://router-backend-3hl2.onrender.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://router-backend-3hl2.onrender.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin

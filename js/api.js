@@ -3,6 +3,8 @@
  * 後端位址、逾時、錯誤訊息的取出都集中在這一支，分散出去就會有地方漏掉。
  */
 
+import { timeoutSignal, anySignal } from './signals.js';
+
 // 前端跑在 localhost 上就是本機開發，沒有第二種可能——正式站掛在
 // Cloudflare 的網域下。
 const HOST = window.location.hostname;
@@ -83,8 +85,9 @@ async function request(method, path, { body, signal } = {}) {
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
   // 呼叫端給的 signal（換畫面時取消）與逾時，任何一個觸發都中止這個請求。
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  // 舊版 Safari 沒有 AbortSignal.any／timeout，走 signals.js 的備援。
+  const timeout = timeoutSignal(TIMEOUT_MS);
+  const combined = signal ? anySignal([signal, timeout]) : timeout;
 
   const startedAt = DEBUG_API ? performance.now() : 0;
   let res;
@@ -110,14 +113,23 @@ async function request(method, path, { body, signal } = {}) {
   }
 
   let payload = null;
+  let parsed = false;
   try {
     payload = await res.json();
-  } catch {
+    parsed = true;
+  } catch (err) {
+    // 呼叫端自己取消的，原樣往上丟（同上）。
+    if (signal?.aborted) throw err;
     // 不是 JSON（例如 502 之類的閘道錯誤頁），維持 null
   }
 
   if (!res.ok) {
     throw new ApiError(res.status, payload?.error || `請求失敗（${res.status}）`, payload);
+  }
+  // ★ 2xx 卻讀不到完整的內容（傳到一半斷線、讀內容時剛好逾時、中間的代理回了不是 JSON 的 200），
+  //   不能當成功回 null：呼叫端會拿 null 去讀欄位，丟出沒人接的例外，畫面停在轉圈。
+  if (!parsed || payload === null) {
+    throw new ApiError(0, timeout.aborted ? '伺服器太久沒有回應，請稍後再試。' : '伺服器的回應不完整，請再試一次。', null);
   }
   return payload;
 }
@@ -127,7 +139,16 @@ export const api = {
   post: (path, body, options) => request('POST', path, { ...options, body }),
 };
 
-/** 後端的完整網址（含路徑前綴），給保活之類不經過 request() 的地方用。 */
+/** 後端的完整網址（含路徑前綴），給不經過 request() 的地方用。 */
 export function apiUrl(path) {
   return new URL(API_BASE + path, window.location.origin).href;
+}
+
+/**
+ * router-backend 自己的路徑（保活用的 /health），不在 /way-for-fun 底下。
+ * 後端位址沒設時回 null。
+ */
+export function rootUrl(path) {
+  if (!API_BASE) return null;
+  return new URL(path, new URL(API_BASE, window.location.origin)).href;
 }
