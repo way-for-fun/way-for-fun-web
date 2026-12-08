@@ -31,12 +31,8 @@ const LEVEL_LABELS = { block: '不建議', warn: '注意', info: '提醒' };
 const ROUND_TRIP_LIMIT = 240;
 const SLOW_HINT_MS = 8000;
 
-// 後端在結果不完整時（Google 暫時查不到、大眾運輸確認失敗）只在 notes 加一句話，沒有欄位可以判斷，
-// 只好比對這兩句的開頭（後端 recommend.py 的 NOTE_GOOGLE_DOWN、NOTE_VERIFY_FAILED）。
-// 後端之後加了 partial 欄位，就改看那個欄位。
-const PARTIAL_NOTES = ['Google 地點暫時查不到', '部分大眾運輸路線暫時無法確認'];
-const isPartial = (data) => data.partial === true
-  || (data.notes ?? []).some((n) => PARTIAL_NOTES.some((p) => String(n).startsWith(p)));
+// 後端在結果不完整時（Google 暫時查不到、大眾運輸確認失敗）回 partial: true。
+const isPartial = (data) => data.partial === true;
 
 // 篩選條件跟著同一份結果走：去「排行程」再回來，篩選還在；換了條件（新的一份結果）就從頭開始。
 let filterMemory = { data: null, filter: null };
