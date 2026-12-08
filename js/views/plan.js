@@ -34,7 +34,7 @@ import {
   validateRoutine, normalizeRoutine, defaultFeedInterval, defaultFeeding, ROUTINE_DEFAULTS, FEEDING_LABELS, MAX_NAPS,
   toMinutes, fromMinutes,
 } from '../routine.js';
-import { todayTaipei, tripDateRange, defaultTripDate, dateLabel, isIsoDate } from '../dates.js';
+import { todayTaipei, tripDateRange, defaultTripDate, dateLabel, isIsoDate, DEFAULT_MAX_DAYS_AHEAD } from '../dates.js';
 import { describeMonths } from '../age.js';
 import { inTaiwan } from '../geo.js';
 import { cachedMeta } from '../meta.js';
@@ -44,7 +44,6 @@ import { okNodes, infeasibleNodes, googleMark } from './plan-result.js';
 const MODE_LABELS = { drive: '開車', bus: '公車', metro: '捷運', walk: '走路' };
 const ORIGIN_LABELS = { home: '從家出發', current: '從目前位置出發', address: '從輸入的地址出發' };
 const SLOW_HINT_MS = 8000;
-const DEFAULT_MAX_DAYS = 100;
 
 // ── 這個分頁的狀態（只在記憶體） ──────────────────────────
 
@@ -106,7 +105,7 @@ function configFor(key) {
 }
 
 function maxDays() {
-  return cachedMeta()?.limits?.max_days_ahead ?? DEFAULT_MAX_DAYS;
+  return cachedMeta()?.limits?.max_days_ahead ?? DEFAULT_MAX_DAYS_AHEAD;
 }
 
 // ── 小零件 ────────────────────────────────────────────────

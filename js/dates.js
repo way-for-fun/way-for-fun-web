@@ -1,12 +1,16 @@
 /**
  * 出遊日期。日期一律是台北時間的 'YYYY-MM-DD' 字串。
  *
- * ★ 「今天」用台北時間算，不用瀏覽器的時區：後端檢查日期範圍（今天到 100 天後）用的是台北時間，
+ * ★ 「今天」用台北時間算，不用瀏覽器的時區：後端檢查日期範圍（今天到 99 天後）用的是台北時間，
  *   手機時區設在別處時，用瀏覽器的「今天」會差一天，選了最後一天卻被後端退回。
  * ★ 日期的加減用 UTC 的午夜算，結果再取日期部分：本地時間有夏令時間的地方，加 24 小時不一定是隔天。
  *
  * 這一支不碰 window／document，node --test 可以直接載入。
  */
+
+/** 出遊日期最遠幾天後：/api/meta 的 limits.max_days_ahead 還沒拿到時用這個（跟後端一樣）。
+ *  Google 大眾運輸的出發時間最遠 100 天，當天的出門時間可能比現在晚，所以是 99。 */
+export const DEFAULT_MAX_DAYS_AHEAD = 99;
 
 const TAIPEI_DAY = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Taipei',

@@ -14,14 +14,13 @@
 import { el, asyncButton, errorMessage } from '../ui.js';
 import { isCurrent } from '../route.js';
 import { parseAge, ageEcho, UNITS } from '../age.js';
-import { todayTaipei, tripDateRange, usableTripDate, dateLabel, isIsoDate } from '../dates.js';
+import { todayTaipei, tripDateRange, usableTripDate, dateLabel, isIsoDate, DEFAULT_MAX_DAYS_AHEAD } from '../dates.js';
 import { loadSettings, updateSettings, ageDaysOld, MODES } from '../store.js';
 import { createOriginPicker } from '../origin.js';
 import { getSearch, setSearch } from '../search.js';
 import { loadMeta, cachedMeta } from '../meta.js';
 
 const MODE_LABELS = { drive: '開車', bus: '公車', metro: '捷運', walk: '走路' };
-const DEFAULT_MAX_DAYS = 100;
 // 存下來的年齡超過幾天就提醒確認。
 const AGE_STALE_DAYS = 30;
 const AGE_HINT = '請填足歲。';
@@ -80,7 +79,7 @@ function installHint(onDismiss) {
 export function homeView(_route, ctx) {
   const settings = loadSettings();
   const lastSearch = getSearch();
-  const maxDays = () => cachedMeta()?.limits?.max_days_ahead ?? DEFAULT_MAX_DAYS;
+  const maxDays = () => cachedMeta()?.limits?.max_days_ahead ?? DEFAULT_MAX_DAYS_AHEAD;
   const saveDraft = () => {
     draft = { ageValue: ageInput.value, unit, modes: MODES.filter((m) => chosen.has(m)), date: dateInput.value };
   };

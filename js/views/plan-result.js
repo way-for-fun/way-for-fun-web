@@ -92,7 +92,8 @@ function segmentNode(seg, leg, index, fetchCar) {
   const toName = seg.to?.name ?? leg.to?.name ?? '';
   const title = `${seg.label}：${seg.from?.name ?? fromName} → ${toName}`;
   const map = routeMap(seg, title);
-  const walkBeta = seg.mode === 'walk' && !seg.walkable;
+  // Google 條款：所有步行路線都要附 Beta 警語，「步行即可」的那幾段也一樣。
+  const walkBeta = seg.mode === 'walk';
   const heading = fetchCar && index === 0 ? `回到停車處（${toName}）` : seg.label;
   const parts = [
     `${seg.depart}–${seg.arrive}`,

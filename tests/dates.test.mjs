@@ -55,3 +55,8 @@ test('給人看的日期帶星期，跟今天不同年才寫年份', () => {
   assert.equal(dateLabel('2027-01-03', '2027-01-01'), '1 月 3 日（日）');
   assert.equal(dateLabel('不是日期', '2026-12-08'), '不是日期');
 });
+
+test('沒拿到 /api/meta 時，出遊日期最遠是 99 天後（跟後端一樣）', async () => {
+  const { DEFAULT_MAX_DAYS_AHEAD } = await import('../js/dates.js');
+  assert.equal(DEFAULT_MAX_DAYS_AHEAD, 99);
+});
