@@ -31,6 +31,7 @@ import { inTaiwan, newSessionToken } from './geo.js';
 import { loadSettings, updateSettings, homePoint, homeFromDevice, homeFromGoogle } from './store.js';
 import { getSearch, clearSearch } from './search.js';
 import { metersText } from './format.js';
+import { resetPlanSessionIfHome } from './views/plan.js';
 
 const KINDS = [
   { key: 'home', label: '家' },
@@ -167,6 +168,8 @@ export function createOriginPicker() {
     ({ settings } = updateSettings({ home: null, originKind: null }));
     // 上一次的查詢是從家出發的話，家的座標還在查詢條件裡（記憶體與 sessionStorage），一起忘掉。
     if (getSearch()?.originKind === 'home') clearSearch();
+    // 從家出發排的行程和結果（記憶體裡）也一起忘掉：裡面有家的座標。
+    resetPlanSessionIfHome();
     // 按對話框的按鈕時焦點在對話框裡，對話框關掉後要明確給一個地方。
     setKind('current', 'kind-current');
   }
@@ -464,7 +467,7 @@ export function createOriginPicker() {
     const home = settings.home;
     if (!home) throw new UserError('還沒有設定家，請改用目前位置或輸入地址');
     const point = homePoint(home);
-    if (point) return home.source === 'google' ? { ...point, fetched_at: home.fetched_at } : point;
+    if (point) return home.source === 'google' ? { ...point, fetched_at: home.fetched_at, place_id: home.place_id } : point;
     if (home.source !== 'google') throw new UserError('家的位置不能用了，請刪除家再重新設定');
     let found;
     try {
@@ -480,11 +483,12 @@ export function createOriginPicker() {
     ({ settings } = updateSettings({
       home: homeFromGoogle({ place_id: home.place_id, lat: found.lat, lng: found.lng, fetched_at: fetchedAt }),
     }));
-    return { lat: found.lat, lng: found.lng, fetched_at: fetchedAt };
+    return { lat: found.lat, lng: found.lng, fetched_at: fetchedAt, place_id: home.place_id };
   }
 
   /**
-   * 送出時呼叫。回傳 { lat, lng, kind, fetched_at? }；fetched_at 只有 Google 給的座標才有。
+   * 送出時呼叫。回傳 { lat, lng, kind, fetched_at?, place_id? }；fetched_at、place_id 只有 Google 給的座標才有
+   * （place_id 讓存好的行程在座標過期後重新查座標）。
    */
   async function resolve() {
     hideError();
@@ -498,8 +502,8 @@ export function createOriginPicker() {
       return { lat: memory.current.lat, lng: memory.current.lng, kind };
     }
     if (!memory.address) throw new UserError('請輸入地址，並從建議清單選一個');
-    const { lat, lng, fetched_at } = memory.address;
-    return { lat, lng, fetched_at, kind };
+    const { lat, lng, fetched_at, place_id } = memory.address;
+    return { lat, lng, fetched_at, place_id, kind };
   }
 
   /** 送出檢查不過時，要拿到焦點的元素：目前這一頁裡第一個能聚焦的控制項。 */

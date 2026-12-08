@@ -19,9 +19,12 @@ import { todayTaipei } from './dates.js';
 export const MAX_SELECTED = 6;
 
 let current;           // undefined = 還沒從 sessionStorage 讀過
-let lastResult = null; // { key, data }
+let lastResult = null; // { key, data, at }（at：結果回來的時間，Date.now()）
 let pending = null;    // 還在查的推薦：{ key, promise }
 const selected = new Map(); // 地點卡的 key → 卡片內容
+// 勾選時那一份推薦結果是什麼時候查的。卡片裡的座標可能是 Google 給的（沒有座標的親子館用 Google 比對到的
+// 座標），存行程時照 30 天的期限算（plans.js），所以要知道是哪時候查的，不是按「存下」的時間。
+const selectedAt = new Map();
 
 const keyOf = (search) => JSON.stringify(search);
 
@@ -40,6 +43,7 @@ export function setSearch(search) {
   lastResult = null;
   pending = null;
   selected.clear();
+  selectedAt.clear();
 }
 
 /** 整個忘掉（刪除家之後，家的座標不能還留在記憶體或 sessionStorage 裡）。 */
@@ -48,6 +52,7 @@ export function clearSearch() {
   lastResult = null;
   pending = null;
   selected.clear();
+  selectedAt.clear();
   removeSearch();
 }
 
@@ -68,7 +73,7 @@ export function cachedResult(search) {
 /** 只記目前條件的結果：條件已經換掉了，舊條件的結果沒有用。 */
 export function rememberResult(search, data) {
   if (!current || keyOf(current) !== keyOf(search)) return;
-  lastResult = { key: keyOf(search), data };
+  lastResult = { key: keyOf(search), data, at: Date.now() };
 }
 
 /**
@@ -115,13 +120,21 @@ export function isSelected(key) {
 export function toggleSelected(card) {
   if (selected.has(card.key)) {
     selected.delete(card.key);
+    selectedAt.delete(card.key);
     return true;
   }
   if (selected.size >= MAX_SELECTED) return false;
   selected.set(card.key, card);
+  selectedAt.set(card.key, lastResult?.at ?? Date.now());
   return true;
 }
 
 export function unselect(key) {
   selected.delete(key);
+  selectedAt.delete(key);
+}
+
+/** 這個地點卡是什麼時候向後端查到的（ISO 字串）；沒勾選回 null。 */
+export function selectedFetchedAt(key) {
+  return selectedAt.has(key) ? new Date(selectedAt.get(key)).toISOString() : null;
 }

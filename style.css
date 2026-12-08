@@ -527,3 +527,62 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 }
 
 .plain-list { margin: 0; padding-left: 20px; }
+
+/* ── 排行程 ─────────────────────────────────────────────── */
+
+.topbar__nav .btn { white-space: nowrap; }
+.topbar__nav .btn[aria-current="page"] { border-color: var(--accent); color: var(--accent-strong); }
+
+.section-block { display: flex; flex-direction: column; gap: 10px; }
+.summary__big { font-size: 17px; font-weight: 700; }
+
+.routine-form { display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+.nap-row { gap: 8px; }
+.nap-row input[type="time"] { width: auto; flex: 1; min-width: 7.5em; }
+
+/* 時間表：左邊一欄時間，右邊內容，中間一條線串起來。 */
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tl {
+  display: grid;
+  grid-template-columns: 3.4em 1fr;
+  gap: 10px;
+  position: relative;
+  padding: 8px 0;
+}
+.tl::before {
+  content: "";
+  position: absolute;
+  left: calc(3.4em + 4px);
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--border-soft);
+}
+.tl__time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-soft); padding-top: 2px; }
+.tl__body { min-width: 0; margin-left: 10px; display: flex; flex-direction: column; gap: 6px; }
+.tl__title { font-weight: 700; }
+.tl--edge .tl__body { font-size: 17px; }
+.tl--routine .tl__body {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 14px;
+}
+.tl--rest .tl__body { background: var(--warn-soft); color: var(--warn); }
+
+.segments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.segment {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 15px;
+}
+.segment__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.segment__mode { font-weight: 700; }
+.rides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ride { padding-left: 10px; border-left: 3px solid var(--accent); }
+
+.saved-list { list-style: none; margin: 0; padding: 0; }

@@ -13,11 +13,13 @@ import { readRoute, pushRoute, replaceRoute, onRouteChange, lookup, newInstance 
 import { rootUrl } from './api.js';
 import { startKeepAlive } from './keepalive.js';
 import { loadMeta } from './meta.js';
-import { searchReady, selectedPlaces } from './search.js';
+import { searchReady } from './search.js';
 import { homeView } from './views/home.js';
 import { recommendView } from './views/recommend.js';
-import { planView } from './views/plan.js';
+import { planView, planReady } from './views/plan.js';
+import { savedView } from './views/saved.js';
 import { sourcesView } from './views/sources.js';
+import { getPlan, loadPlans } from './plans.js';
 
 const app = document.getElementById('app');
 
@@ -33,22 +35,37 @@ if (!SITE_NAME) throw new Error('index.html 沒有填 __WAY_FOR_FUN_SITE_NAME__'
 /**
  * fallback：資料不在時退回哪個畫面。title：分頁標題的前半（瀏覽紀錄裡看得出是哪一頁）。
  * 推薦結果的 ready 也擋「日期已經過了」的舊查詢（見 search.js 的 searchReady）。
+ * 排行程有兩種：`?view=plan`（從推薦勾選的地點，或這個分頁剛排好的行程）和 `?view=plan&id=<存好的行程>`
+ * （打開存好的行程）。id 對不到（被刪了、換了瀏覽器）退回存好的行程清單。
  */
 const VIEWS = {
   home: { build: homeView, title: '找地點' },
   recommend: { build: recommendView, ready: () => searchReady(), fallback: 'home', title: '推薦地點' },
-  plan: { build: planView, ready: () => selectedPlaces().length > 0, fallback: 'recommend', title: '排行程' },
+  plan: {
+    build: planView,
+    ready: (id) => (id ? Boolean(getPlan(id)) : planReady()),
+    fallback: (id) => (id ? 'saved' : 'recommend'),
+    keepsId: true,
+    title: '排行程',
+  },
+  saved: { build: savedView, title: '存好的行程' },
   sources: { build: sourcesView, title: '資料來源與授權' },
 };
 
 let currentView = 'home';
+let currentId = null;
 let firstRender = true;
 
-/** 網址上的畫面 → 實際能顯示的畫面。 */
-function resolveView(slug) {
+/** 網址上的畫面 → 實際能顯示的畫面，和要帶的 id（只有用得到 id 的畫面才留著）。 */
+function resolveView(slug, id = null) {
   let view = lookup(VIEWS, slug) ?? 'home';
-  while (VIEWS[view].ready && !VIEWS[view].ready()) view = VIEWS[view].fallback;
-  return view;
+  let fellBack = false;
+  while (VIEWS[view].ready && !VIEWS[view].ready(id)) {
+    const fb = VIEWS[view].fallback;
+    view = typeof fb === 'function' ? fb(id) : fb;
+    fellBack = true;
+  }
+  return { view, id: !fellBack && VIEWS[view].keepsId ? id : null };
 }
 
 function renderTopbar() {
@@ -60,6 +77,12 @@ function renderTopbar() {
       'aria-label': `${SITE_NAME}，回到找地點`,
       onClick: () => switchView('home'),
     }, [el('img', { class: 'topbar__mark', src: '/favicon.png', alt: '', 'aria-hidden': 'true' }), SITE_NAME]),
+    el('nav', { class: 'topbar__nav', 'aria-label': '主要' }, el('button', {
+      type: 'button',
+      class: 'btn btn--ghost btn--small',
+      'aria-current': currentView === 'saved' ? 'page' : null,
+      onClick: () => switchView('saved'),
+    }, '存好的行程')),
   ]);
 }
 
@@ -87,35 +110,53 @@ function renderApp() {
   const instance = newInstance();
   const ctx = {
     instance,
-    go: (view) => switchView(view),
+    go: (view, id = null) => switchView(view, id),
+    // 修正網址而不重畫（例如排行程畫面套用建議後，已經不是那個存好的行程了）。
+    replaceId: (id) => {
+      currentId = id;
+      replaceRoute({ view: currentView, id });
+    },
     focusTitle: () => focusTitle(),
   };
   clear(app);
-  app.append(renderTopbar(), el('main', { class: 'main' }, VIEWS[currentView].build(readRoute(), ctx)), renderFooter());
+  app.append(renderTopbar(), el('main', { class: 'main' }, VIEWS[currentView].build({ view: currentView, id: currentId }, ctx)), renderFooter());
   document.title = currentView === 'home' ? SITE_NAME : `${VIEWS[currentView].title}－${SITE_NAME}`;
   if (!firstRender) focusTitle();
   firstRender = false;
 }
 
 function switchView(view, id = null) {
-  const next = resolveView(view);
+  const next = resolveView(view, id);
   // 已經在這個畫面（例如在首頁點頂端的網站名稱）：只捲回頂端，不重畫、不多推一筆歷史紀錄。
-  if (next === currentView && id === null) {
+  if (next.view === currentView && next.id === currentId) {
     window.scrollTo(0, 0);
     return;
   }
-  currentView = next;
-  pushRoute({ view: currentView, id });
+  currentView = next.view;
+  currentId = next.id;
+  pushRoute({ view: currentView, id: currentId });
   renderApp();
   window.scrollTo(0, 0);
 }
 
 function showFromUrl({ replace }) {
   const route = readRoute();
-  currentView = resolveView(route.view);
+  const next = resolveView(route.view, route.id);
+  currentView = next.view;
+  currentId = next.id;
   // 網址寫的畫面不存在或還不能顯示（舊連結、手打錯、重新整理後資料沒了），把網址修正成實際顯示的畫面。
-  if (replace && (route.view ?? 'home') !== currentView) replaceRoute({ view: currentView });
+  if (replace && ((route.view ?? 'home') !== currentView || (route.id ?? null) !== currentId)) {
+    replaceRoute({ view: currentView, id: currentId });
+  }
   renderApp();
+}
+
+// 存好的行程裡過了 30 天的 Google 座標，每次打開網站都清一次（loadPlans 整理後會寫回去）——
+// 不能等使用者剛好打開「存好的行程」才清。讀不到儲存也不能讓頁面打不開。
+try {
+  loadPlans();
+} catch {
+  // 存不了就算了，下次再清
 }
 
 onRouteChange(() => showFromUrl({ replace: true }));

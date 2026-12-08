@@ -261,6 +261,7 @@ export function homeView(_route, ctx) {
     const point = { lat: origin.lat, lng: origin.lng };
     // Google 給的座標帶著向 Google 查的時間，sessionStorage 照 30 天的期限檢查（store.js）。
     if (origin.fetched_at) point.fetched_at = origin.fetched_at;
+    if (origin.place_id) point.place_id = origin.place_id;
     setSearch({
       age_months: age.months,
       origin: point,

@@ -87,7 +87,7 @@ test('設定：只留看得懂的欄位，交通方式照固定順序', () => {
   });
   assert.deepEqual(s, {
     age: { value: '8', unit: 'month' }, home: null, modes: ['drive', 'walk'], originKind: 'address',
-    installHintDismissed: true,
+    installHintDismissed: true, routine: null,
   });
   const bad = normalizeSettings({ age: { value: 8, unit: 'week' }, modes: ['train'], originKind: 'office' });
   assert.equal(bad.age, null);

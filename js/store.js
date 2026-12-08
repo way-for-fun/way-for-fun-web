@@ -2,7 +2,8 @@
  * 存在這台瀏覽器裡的東西。後端不存任何使用者資料，所以「家」、年齡、上次的交通方式都只在這裡。
  *
  * - localStorage `way-for-fun:settings:v1`：年齡（照原樣存輸入的字和單位，加上填的那一天 set_on）、
- *   家、上次的交通方式、上次用哪一種出發地、「加到主畫面」的提示關掉了沒。
+ *   家、上次的交通方式、上次用哪一種出發地、「加到主畫面」的提示關掉了沒、寶寶作息（routine.js）。
+ * - localStorage `way-for-fun:plans:v1`：存好的行程，格式與轉換在 plans.js（用這裡的 readVersioned）。
  * - sessionStorage `way-for-fun:search:v1`：這個分頁目前的查詢條件（含出發地座標），讓推薦結果頁
  *   在手機上被往下拉重新整理時還查得回來。分頁關掉就沒了。
  *
@@ -28,6 +29,7 @@
 
 import { inTaiwan } from './geo.js';
 import { todayTaipei, isIsoDate } from './dates.js';
+import { normalizeRoutine } from './routine.js';
 
 export const SETTINGS_BASE = 'way-for-fun:settings';
 export const SETTINGS_VERSION = 1;
@@ -44,7 +46,7 @@ const AGE_UNITS = ['month', 'year'];
 const MAX_MONTHS = 83;
 
 // 跟後端 google_maps/places.py 的 PLACE_ID 一樣。
-const PLACE_ID = /^[A-Za-z0-9_-]{10,500}$/;
+export const PLACE_ID = /^[A-Za-z0-9_-]{10,500}$/;
 
 // ── 底層：帶版本號的鍵 ────────────────────────────────────
 
@@ -132,7 +134,7 @@ export function writeVersioned(storage, base, version, value) {
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 export function emptySettings() {
-  return { age: null, home: null, modes: null, originKind: null, installHintDismissed: false };
+  return { age: null, home: null, modes: null, originKind: null, installHintDismissed: false, routine: null };
 }
 
 /**
@@ -185,6 +187,8 @@ export function normalizeSettings(raw, now = new Date()) {
   if (ORIGIN_KINDS.includes(raw.originKind)) s.originKind = raw.originKind;
   s.home = normalizeHome(raw.home, now);
   s.installHintDismissed = raw.installHintDismissed === true;
+  // 作息是後來加的欄位：舊資料沒有就是 null（用後端的預設），不用開新版本的鍵。
+  s.routine = normalizeRoutine(raw.routine);
   return s;
 }
 
@@ -258,8 +262,11 @@ export function homeFromGoogle({ place_id, lat, lng, fetched_at }, now = new Dat
 // ── 這個分頁的查詢條件 ────────────────────────────────────
 
 /**
- * { age_months, origin: { lat, lng, fetched_at? }, originKind, modes, date }。originKind 只是畫面上寫
+ * { age_months, origin: { lat, lng, fetched_at?, place_id? }, originKind, modes, date }。originKind 只是畫面上寫
  * 「從家出發」之類用的；地址本身（Google 的內容）不存。
+ *
+ * origin.place_id 只有 Google 給的座標才有（可以永久存）：存行程時一起存，座標過了 30 天，
+ * 打開行程時用它重新查座標（plans.js）。
  *
  * origin.fetched_at 只有 Google 給的座標才有（輸入地址、用地址設定的家）。有帶就照 30 天的期限檢查，
  * 過期、時間在未來、讀不懂都整份不要；輸入地址一定是 Google 的座標，沒帶 fetched_at 也不要。
@@ -276,6 +283,7 @@ export function normalizeSearch(raw, now = new Date()) {
   if (!picked.length) return null;
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const point = { lat: origin.lat, lng: origin.lng };
+  if (typeof origin.place_id === 'string' && PLACE_ID.test(origin.place_id)) point.place_id = origin.place_id;
   if (origin.fetched_at !== undefined) {
     const fetched = freshFetchedAt(origin.fetched_at, now);
     if (!fetched) return null;
