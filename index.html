@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>寶寶走走</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <!-- iPhone「加到主畫面」用的圖示。加到主畫面的網站有自己的儲存空間，
+       不會被 Safari「7 天沒用就清掉」的規則清掉存好的行程。 -->
+  <link rel="apple-touch-icon" href="favicon.png">
+  <meta name="theme-color" content="#fbf8f3">
+  <link rel="stylesheet" href="/style.css">
+
+  <!--
+    部署時填的設定。本機開發可以用網址參數 ?apiBase= 覆寫後端位址
+    （只在 localhost 有效，見 js/api.js 的 devParam）。
+
+    ★ 寫成 JSON，不是一段會執行的 <script>：_headers 的 Content-Security-Policy 不准
+      頁面裡有直接寫在 HTML 裡的程式。type 是 application/json 的區塊瀏覽器不會執行，
+      由下一行的 js/site-config.js 讀出來。
+    ★ __WAY_FOR_FUN_API_HOST__ 只寫主機（scheme + host），不含 /way-for-fun；
+      路徑前綴由 js/api.js 接上。換主機時 _headers 的 connect-src 也要跟著換，
+      否則瀏覽器會擋下所有 API 請求（tests/site-config.test.mjs 會抓到）。
+    ★ __WAY_FOR_FUN_MAPS_EMBED_KEY__ 是瀏覽器金鑰，本來就會被看到：在 Google Cloud
+      限定只能從這個網站使用（referrer）、而且只開 Maps Embed API（免費、不限次數）。
+      留空時頁面不顯示嵌入地圖，只給「在 Google 地圖開啟」的連結。
+  -->
+  <script type="application/json" id="site-config">
+    {
+      "__WAY_FOR_FUN_SITE_NAME__": "寶寶走走",
+      "__WAY_FOR_FUN_API_HOST__": "https://router-backend-3hl2.onrender.com",
+      "__WAY_FOR_FUN_MAPS_EMBED_KEY__": ""
+    }
+  </script>
+  <script src="/js/site-config.js"></script>
+</head>
+<body>
+  <div id="app" class="app"></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
