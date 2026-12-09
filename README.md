@@ -66,7 +66,7 @@ Google Maps Platform 的條款只允許永久保存 `place_id`；Google 給的�
 
 ### 地圖
 
-用 Google Maps Embed API（免費、不限次數）。不用 Maps JavaScript API，因為它需要放寬 CSP（`unsafe-inline`、`unsafe-eval` 或 nonce）。地圖金鑰本來就會被看到，所以在 Google Cloud 限定只能從這個網站使用、而且只開 Maps Embed API。
+用 Google Maps Embed API（免費、不限次數）。不用 Maps JavaScript API，因為它需要放寬 CSP（`unsafe-inline`、`unsafe-eval` 或 nonce）。地圖用的瀏覽器金鑰寫在 `index.html`，**刻意 commit 進公開 repo**：嵌入地圖的網址一定帶著它，瀏覽器裡本來就看得到，藏不住。它的安全靠 Google Cloud 上的兩個限制：網站限制只有 `https://way-for-fun.github.io/*` 和 `http://localhost:5173/*`，API 限制只有 Maps Embed API（免費）。別人複製去用會被 Google 拒絕，就算冒用成功也刷不到付費服務。安全掃描報這把金鑰時，確認兩個限制還在就好，不用換。後端呼叫 Places、Routes 的金鑰是另一把，只放在後端的環境變數，不在這個 repo。
 
 ### 檔案結構
 
@@ -234,7 +234,7 @@ A plan that cannot be made is not an error: the backend returns the reasons and 
 
 ### Maps
 
-Google Maps Embed API (free, unlimited). Not the Maps JavaScript API, which would require loosening the CSP (`unsafe-inline`, `unsafe-eval` or nonces). The map key is visible by nature, so in Google Cloud it is restricted to this site and to the Maps Embed API only.
+Google Maps Embed API (free, unlimited). Not the Maps JavaScript API, which would require loosening the CSP (`unsafe-inline`, `unsafe-eval` or nonces). The browser key for the map is in `index.html` and **deliberately committed to this public repo**: every embedded-map URL carries it, so it is visible in the browser anyway and cannot be hidden. Its safety comes from two restrictions in Google Cloud: websites limited to `https://way-for-fun.github.io/*` and `http://localhost:5173/*`, and APIs limited to the Maps Embed API (free). Google rejects it on other sites, and even misuse cannot reach paid services. When a security scan flags this key, check that both restrictions are still in place; the key does not need replacing. The key the backend uses for Places and Routes is a different one, kept only in the backend's environment variables and never in this repo.
 
 ### File Structure
 

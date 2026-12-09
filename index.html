@@ -41,15 +41,21 @@
     ★ __WAY_FOR_FUN_API_HOST__ 只寫主機（scheme + host），不含 /way-for-fun；
       路徑前綴由 js/api.js 接上。換主機時上面 CSP 的 connect-src 也要跟著換，
       否則瀏覽器會擋下所有 API 請求（tests/site-config.test.mjs 會抓到）。
-    ★ __WAY_FOR_FUN_MAPS_EMBED_KEY__ 是瀏覽器金鑰，本來就會被看到：在 Google Cloud
-      限定只能從這個網站使用（referrer）、而且只開 Maps Embed API（免費、不限次數）。
+    ★ __WAY_FOR_FUN_MAPS_EMBED_KEY__ 是 Google 的瀏覽器金鑰（way-for-fun-web），刻意寫在這裡、
+      刻意 commit 進公開 repo，不是外洩：嵌入地圖的網址一定帶著它，瀏覽器裡本來就看得到。
+      它的安全靠 Google Cloud 上的兩個限制，不靠保密：
+        - 網站限制：只有 https://way-for-fun.github.io/* 和 http://localhost:5173/*
+        - API 限制：只有 Maps Embed API（免費、不限次數）
+      安全掃描（GitHub secret scanning、gitleaks 之類）報這把金鑰時，確認上面兩個限制還在就好，
+      不用換金鑰。真正要保密的是後端金鑰（way-for-fun-backend），它只在 router-backend 的
+      環境變數裡，絕對不能出現在這個 repo。
       留空時頁面不顯示嵌入地圖，只給「在 Google 地圖開啟」的連結。
   -->
   <script type="application/json" id="site-config">
     {
       "__WAY_FOR_FUN_SITE_NAME__": "寶寶走走",
       "__WAY_FOR_FUN_API_HOST__": "https://router-backend-3hl2.onrender.com",
-      "__WAY_FOR_FUN_MAPS_EMBED_KEY__": ""
+      "__WAY_FOR_FUN_MAPS_EMBED_KEY__": "AIzaSyCZgHHHi5YEz698w_6KQVBooIh9oW7dCqY"
     }
   </script>
   <script src="js/site-config.js"></script>
