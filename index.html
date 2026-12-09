@@ -3,23 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!--
+    安全設定。GitHub Pages 不能設定回應標頭，所以寫成 <meta>，而且要排在任何
+    <script>、<link> 前面才會生效。
+
+    ★ connect-src 只列自己和 router-backend：就算哪天頁面被塞進一段惡意程式，
+      它也沒辦法把「家」的座標送到別的主機。換後端主機時要跟著改，否則頁面打不了
+      任何 API（tests/site-config.test.mjs 會比對下面 site-config 寫的主機）。
+    ★ script-src、style-src 都沒有 'unsafe-inline'：頁面裡不能有直接寫在 HTML 裡的
+      程式和樣式。部署設定因此寫成下面的 JSON，由 js/site-config.js 讀出來。
+    ★ frame-src https://www.google.com：Maps Embed 的地圖。
+    ★ <meta> 寫的 CSP 不支援 frame-ancestors（不讓別的網站把我們嵌進去），
+      改由 js/site-config.js 發現被嵌入時不顯示內容。
+    ★ referrer 維持 strict-origin-when-cross-origin：Maps Embed 金鑰限定網站來源，
+      設成 no-referrer 的話 Google 收不到來源，地圖會顯示金鑰錯誤。
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://router-backend-3hl2.onrender.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>寶寶走走</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <!-- iPhone「加到主畫面」用的圖示。加到主畫面的網站有自己的儲存空間，
        不會被 Safari「7 天沒用就清掉」的規則清掉存好的行程。 -->
   <link rel="apple-touch-icon" href="favicon.png">
   <meta name="theme-color" content="#fbf8f3">
-  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="style.css">
 
   <!--
+    ★ 檔案路徑一律寫相對路徑（style.css，不是 /style.css）：網站放在
+      https://way-for-fun.github.io/way-for-fun-web/ 底下，開頭的 / 會指到網域根目錄而找不到。
+
     部署時填的設定。本機開發可以用網址參數 ?apiBase= 覆寫後端位址
     （只在 localhost 有效，見 js/api.js 的 devParam）。
 
-    ★ 寫成 JSON，不是一段會執行的 <script>：_headers 的 Content-Security-Policy 不准
+    ★ 寫成 JSON，不是一段會執行的 <script>：上面的 Content-Security-Policy 不准
       頁面裡有直接寫在 HTML 裡的程式。type 是 application/json 的區塊瀏覽器不會執行，
       由下一行的 js/site-config.js 讀出來。
     ★ __WAY_FOR_FUN_API_HOST__ 只寫主機（scheme + host），不含 /way-for-fun；
-      路徑前綴由 js/api.js 接上。換主機時 _headers 的 connect-src 也要跟著換，
+      路徑前綴由 js/api.js 接上。換主機時上面 CSP 的 connect-src 也要跟著換，
       否則瀏覽器會擋下所有 API 請求（tests/site-config.test.mjs 會抓到）。
     ★ __WAY_FOR_FUN_MAPS_EMBED_KEY__ 是瀏覽器金鑰，本來就會被看到：在 Google Cloud
       限定只能從這個網站使用（referrer）、而且只開 Maps Embed API（免費、不限次數）。
@@ -32,10 +52,10 @@
       "__WAY_FOR_FUN_MAPS_EMBED_KEY__": ""
     }
   </script>
-  <script src="/js/site-config.js"></script>
+  <script src="js/site-config.js"></script>
 </head>
 <body>
   <div id="app" class="app"></div>
-  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

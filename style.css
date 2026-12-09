@@ -586,3 +586,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 .ride { padding-left: 10px; border-left: 3px solid var(--accent); }
 
 .saved-list { list-style: none; margin: 0; padding: 0; }
+
+/* 被別的網站用 iframe 嵌進去時（見 js/site-config.js）：不顯示內容，只留「在新分頁開啟」 */
+.is-framed .app { display: none; }
+.framed-notice { display: block; padding: 24px; font-size: 1.1rem; }

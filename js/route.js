@@ -1,8 +1,8 @@
 /**
  * 網址路由：`?view=<畫面>&id=<對象>`。
  *
- * 用查詢參數而不是真路徑：真路徑要把 Cloudflare 的 not_found_handling 改成 SPA 模式，
- * 代價是打錯檔名會回 200 顯示首頁，而不是 404（理由見 wrangler.jsonc 的註解）。
+ * 用查詢參數而不是真路徑：GitHub Pages 是純靜態主機，/way-for-fun-web/plan 這種路徑沒有
+ * 對應的檔案會回 404。查詢參數不管怎麼變，打開的都是同一個 index.html。
  *
  * ## 幾個刻意的決定
  *

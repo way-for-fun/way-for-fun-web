@@ -29,7 +29,7 @@ function open(hostname, search = '') {
 // 這幾個都不是本機。後三個是「看起來像本機」的：判斷寫成「開頭是 localhost」
 // 或「含有 127.0.0.1」的話，它們會被當成本機。
 const NOT_LOCAL = [
-  'way-for-fun.example.workers.dev',
+  'way-for-fun.github.io',
   'localhost.other-host.example',
   '127.0.0.1.other-host.example',
   'eli.localhost',

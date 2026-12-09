@@ -1,4 +1,4 @@
-// index.html、_headers、.assetsignore 三份要對得上（理由見 _headers 開頭）。
+// index.html 裡的 CSP 與設定要對得上（理由見 index.html 開頭的註解）。
 //
 //     node --test          （在 repo 根目錄；不必安裝任何套件）
 
@@ -13,14 +13,18 @@ const read = (name) => readFileSync(path.join(ROOT, name), 'utf8');
 const html = read('index.html').replace(/<!--[\s\S]*?-->/g, '');
 
 function policy() {
-  const line = read('_headers').split('\n').find((l) => l.trim().startsWith('Content-Security-Policy:'));
-  assert.ok(line, '_headers 裡找不到 Content-Security-Policy');
+  const match = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(match, 'index.html 裡找不到 Content-Security-Policy 的 <meta>');
   const directives = {};
-  for (const part of line.split(':').slice(1).join(':').split(';')) {
+  for (const part of match[1].split(';')) {
     const [name, ...sources] = part.trim().split(/\s+/);
     if (name) directives[name] = sources;
   }
   return directives;
+}
+
+function isRelative(url) {
+  return !url.startsWith('/') && !/^[a-z]+:/i.test(url);
 }
 
 function siteConfig() {
@@ -57,7 +61,7 @@ test('程式只能從自己來，而且不准行內程式', () => {
   const csp = policy();
   assert.deepEqual(csp['script-src'], ["'self'"]);
   for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) {
-    assert.ok(src.startsWith('/'), `script-src 只放行自己：${src}`);
+    assert.ok(isRelative(src), `script 要用相對路徑（只放行自己，網站也不在網域根目錄）：${src}`);
   }
 });
 
@@ -71,15 +75,23 @@ test('外部資源：只放行 Maps Embed 的 iframe，不載外部樣式表', (
   const csp = policy();
   assert.deepEqual(csp['frame-src'], ['https://www.google.com']);
   for (const [, href] of html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)) {
-    assert.ok(href.startsWith('/'), `外部樣式表 ${href} 會被 style-src 擋下`);
+    assert.ok(isRelative(href), `樣式表要用相對路徑（外部的會被 style-src 擋下，開頭的 / 會找不到）：${href}`);
   }
   assert.deepEqual(csp['object-src'], ["'none'"]);
-  assert.deepEqual(csp['frame-ancestors'], ["'none'"]);
 });
 
-test('.assetsignore 擋掉不該變成公開網址的檔案', () => {
-  const ignored = read('.assetsignore').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
-  for (const name of ['.git', 'README.md', 'wrangler.jsonc', 'tests', 'CLAUDE.md', '.claude']) {
-    assert.ok(ignored.includes(name), `.assetsignore 少了 ${name}`);
+test('CSP 的 <meta> 排在所有 script 和 link 前面（排在後面的不受它管）', () => {
+  const at = html.indexOf('http-equiv="Content-Security-Policy"');
+  for (const tag of ['<script', '<link']) {
+    assert.ok(at < html.indexOf(tag), `CSP 的 <meta> 要排在第一個 ${tag} 前面`);
   }
+});
+
+test('不會把地圖金鑰的來源藏起來', () => {
+  assert.match(html, /<meta name="referrer" content="strict-origin-when-cross-origin">/);
+});
+
+test('程式裡的站內檔案也用相對路徑', () => {
+  const main = read('js/main.js');
+  assert.doesNotMatch(main, /(src|href): '\/[^/]/, 'js/main.js 有開頭是 / 的站內路徑');
 });

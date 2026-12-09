@@ -76,7 +76,7 @@ function renderTopbar() {
       // 無障礙名稱要包含畫面上的字（WCAG 2.5.3），語音控制說「點一下寶寶走走」才找得到。
       'aria-label': `${SITE_NAME}，回到找地點`,
       onClick: () => switchView('home'),
-    }, [el('img', { class: 'topbar__mark', src: '/favicon.png', alt: '', 'aria-hidden': 'true' }), SITE_NAME]),
+    }, [el('img', { class: 'topbar__mark', src: 'favicon.png', alt: '', 'aria-hidden': 'true' }), SITE_NAME]),
     el('nav', { class: 'topbar__nav', 'aria-label': '主要' }, el('button', {
       type: 'button',
       class: 'btn btn--ghost btn--small',

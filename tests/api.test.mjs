@@ -12,7 +12,7 @@ let respond = async () => ({ ok: true, status: 200, json: async () => ({ ok: tru
 
 for (const [name, value] of Object.entries({
   window: {
-    location: { hostname: 'way-for-fun.example.workers.dev', search: '', origin: 'https://way-for-fun.example.workers.dev' },
+    location: { hostname: 'way-for-fun.github.io', search: '', origin: 'https://way-for-fun.github.io' },
     __WAY_FOR_FUN_API_HOST__: 'https://backend.example',
   },
   fetch: (url, init) => respond(url, init),
