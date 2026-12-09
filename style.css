@@ -2,26 +2,34 @@
  * 設計 token 與共用元件樣式。
  *
  * 淺色底：主要在手機上、常常在戶外陽光下看，淺底深字比深色主題好讀。
+ * 風格：給新手爸媽用的，奶油色底加淡淡的雲朵星星（icons/bg-pattern.svg）、圓角、粉嫩的強調色，
+ * 地點類別與時間表用 icons/ 裡的小圖（見 js/icons.js）。
  * 所有顏色一律走這裡的變數，不要在別處寫死色碼——之後要調色只改這一區。
  * 文字色與底色的對比都在 4.5:1 以上（WCAG AA）。
  */
 
 :root {
-  --bg: #fbf8f3;
+  --bg: #fdf3ea;
   --surface: #ffffff;
-  --surface-2: #f4efe7;     /* 輸入框、次要區塊 */
-  --border: #e2d9cb;
-  --border-soft: #ece5da;
+  --surface-2: #fff6ef;     /* 輸入框、次要區塊 */
+  --border: #f0d9c8;
+  --border-soft: #f6e7db;
+  --shadow: 0 3px 0 #f3dfd0, 0 8px 18px rgba(196, 120, 80, .08);
 
-  --ink: #2b2620;
-  --ink-soft: #564d43;
-  --ink-faint: #6f665b;
-  --ink-disabled: #a99f92;
+  --ink: #4a3a2e;
+  --ink-soft: #6e5d50;
+  --ink-faint: #7a685a;
+  --ink-disabled: #b9a798;
 
-  --accent: #2f7d6d;
-  --accent-strong: #24695b;
-  --accent-soft: #e2f1ec;
+  --accent: #c2523c;        /* 白字對比 4.6:1 */
+  --accent-strong: #a8452f;
+  --accent-soft: #fff0e8;
   --on-accent: #ffffff;
+
+  --good: #2f6e52;
+  --good-soft: #e9f6ee;
+  --nap: #574a8a;           /* 小睡：淡紫色，跟餵奶、午餐分開 */
+  --nap-soft: #f1edfb;
 
   --warn: #8a5a00;
   --warn-soft: #fff3d9;
@@ -30,8 +38,8 @@
   --info: #335f91;
   --info-soft: #e6effa;
 
-  --radius: 12px;
-  --radius-sm: 8px;
+  --radius: 20px;
+  --radius-sm: 14px;
   --pad: 16px;
 
   color-scheme: light;
@@ -41,7 +49,8 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background: var(--bg) url("icons/bg-pattern.svg") repeat;
+  background-size: 220px 220px;
   color: var(--ink);
   font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
   /* iOS Safari 在輸入框聚焦時，字體小於 16px 會自動放大整個頁面。基準設 16px，
@@ -74,8 +83,8 @@ h1, h2, h3 { margin: 0; line-height: 1.3; }
   justify-content: space-between;
   gap: 8px;
   padding: 12px var(--pad);
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--surface);
+  border-bottom: 2px dashed var(--border);
+  background: rgba(255, 251, 247, .94);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -95,7 +104,7 @@ h1, h2, h3 { margin: 0; line-height: 1.3; }
   cursor: pointer;
 }
 
-.topbar__mark { width: 28px; height: 28px; border-radius: 8px; }
+.topbar__mark { width: 30px; height: 30px; border-radius: 10px; }
 
 .topbar__nav { display: flex; gap: 4px; }
 
@@ -106,10 +115,12 @@ h1, h2, h3 { margin: 0; line-height: 1.3; }
   padding: 20px var(--pad) 0;
 }
 
-.page-title { font-size: 22px; font-weight: 700; }
+.page-title { font-size: 23px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+/* 每一頁標題前面的小圖（js/icons.js 的 titleIcon） */
+.page-title__icon { width: 40px; height: 40px; flex: none; }
 /* 換畫面時焦點放在標題上（給讀螢幕軟體用），標題本身不是能操作的東西，不畫外框。 */
 .page-title[tabindex="-1"]:focus { outline: none; }
-.section-title { font-size: 17px; font-weight: 700; }
+.section-title { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
 .muted { color: var(--ink-soft); margin: 0; }
 .small { font-size: 14px; }
 .faint { color: var(--ink-faint); }
@@ -131,9 +142,9 @@ input[type="text"], input[type="number"], input[type="date"], input[type="time"]
   font-size: 16px;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 11px 12px;
+  padding: 11px 14px;
   min-height: 46px;
 }
 
@@ -167,7 +178,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   gap: 6px;
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
@@ -175,6 +186,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   font-size: 15px;
   cursor: pointer;
 }
+.chip__icon { width: 22px; height: 22px; flex: none; }
 .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); font-weight: 600; }
 
 /* ── 按鈕 ───────────────────────────────────────────────── */
@@ -186,15 +198,15 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   gap: 6px;
   min-height: 48px;
   padding: 12px 18px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
   font: inherit;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   text-decoration: none;
 }
-.btn--primary { background: var(--accent); color: var(--on-accent); }
+.btn--primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 3px 0 var(--accent-strong); }
 .btn--primary:hover { background: var(--accent-strong); }
 .btn--ghost { background: var(--surface); color: var(--ink); border-color: var(--border); }
 .btn--danger { background: var(--danger); color: #fff; }
@@ -239,21 +251,22 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .tag--block { background: var(--danger-soft); color: var(--danger); }
 .tag--warn { background: var(--warn-soft); color: var(--warn); }
 .tag--info { background: var(--info-soft); color: var(--info); }
-.tag--good { background: var(--accent-soft); color: var(--accent-strong); }
+.tag--good { background: var(--good-soft); color: var(--good); }
 
 /* ── 卡片與清單 ─────────────────────────────────────────── */
 
 .card {
   background: var(--surface);
-  border: 1px solid var(--border-soft);
+  border: 1.5px solid var(--border-soft);
   border-radius: var(--radius);
-  padding: 14px;
+  box-shadow: var(--shadow);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.card--flat { background: var(--surface-2); border-color: transparent; }
-.list { display: flex; flex-direction: column; gap: 10px; }
+.card--flat { background: var(--surface-2); border-color: transparent; box-shadow: none; }
+.list { display: flex; flex-direction: column; gap: 14px; }
 
 .notice {
   border-radius: var(--radius-sm);
@@ -443,8 +456,18 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 .filters[open] > .field + .field { margin-top: 12px; }
 
 .place { gap: 10px; }
-.place__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.place__name { font-size: 17px; font-weight: 700; }
+.place__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.place__name { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+/* 地點名稱前的類別小圖：圓形粉色底（親子館是小房子、公園是樹⋯，對照見 js/icons.js） */
+.cat-icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
+.cat-icon--small { width: 30px; height: 30px; padding: 4px; }
 .place__distance { font-size: 13px; color: var(--ink-faint); white-space: nowrap; }
 .place__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
 .place__fit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -462,7 +485,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
   background: var(--surface-2);
   color: var(--ink-soft);
 }
-.score--3, .score--2 { background: var(--accent-soft); color: var(--accent-strong); }
+.score--3, .score--2 { background: var(--good-soft); color: var(--good); }
 .score--0 { background: var(--danger-soft); color: var(--danger); }
 .score__dots { display: inline-flex; gap: 3px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; }
@@ -519,7 +542,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: var(--ink);
   color: #fff;
   box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
@@ -555,19 +578,23 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
   left: calc(3.4em + 4px);
   top: 0;
   bottom: 0;
-  border-left: 2px solid var(--border-soft);
+  border-left: 3px dotted var(--border);
 }
+/* 時間表每一項標題前的小圖（交通方式、小睡的月亮、餵奶的奶瓶⋯） */
+.tl__icon { width: 26px; height: 26px; flex: none; vertical-align: middle; }
+.tl__title, .tl--routine .routine__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .tl__time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-soft); padding-top: 2px; }
 .tl__body { min-width: 0; margin-left: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tl__title { font-weight: 700; }
 .tl--edge .tl__body { font-size: 17px; }
 .tl--routine .tl__body {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent-strong);
   font-size: 14px;
 }
+.tl--nap .tl__body { background: var(--nap-soft); color: var(--nap); }
 .tl--rest .tl__body { background: var(--warn-soft); color: var(--warn); }
 
 .segments { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -584,6 +611,11 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 .segment__mode { font-weight: 700; }
 .rides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ride { padding-left: 10px; border-left: 3px solid var(--accent); }
+
+/* 首頁標題下方的小插圖列（雲、推車、樹），純裝飾 */
+.deco-row { display: flex; align-items: flex-end; gap: 6px; margin: -4px 0 2px; }
+.deco-row img { width: 28px; height: 28px; }
+.deco-row img:nth-child(2) { width: 36px; height: 36px; }
 
 .saved-list { list-style: none; margin: 0; padding: 0; }
 

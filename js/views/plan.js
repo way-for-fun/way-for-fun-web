@@ -21,6 +21,7 @@
  */
 
 import { el, spinner, toast, errorMessage } from '../ui.js';
+import { categoryIcon, titleWith } from '../icons.js';
 import { api, ApiError } from '../api.js';
 import { isCurrent } from '../route.js';
 import { getSearch, selectedPlaces, unselect, selectedFetchedAt, MAX_SELECTED } from '../search.js';
@@ -309,7 +310,7 @@ const ROUTINE_FIELD_IDS = {
 
 export function planView(route, ctx) {
   const root = el('div', { class: 'section' });
-  const title = el('h1', { class: 'page-title' }, '排行程');
+  const title = titleWith('stroller', '排行程');
 
   // 網址上現在的行程 id（存下之後會換成存好的那一筆）。
   let urlId = route.id;
@@ -343,7 +344,7 @@ export function planView(route, ctx) {
       const booked = cfg.booked ?? { start: '', end: '' };
       return el('article', { class: 'card place', dataset: { key: p.key } }, [
         el('div', { class: 'place__head' }, [
-          el('h2', { class: 'place__name' }, [p.name, p.google_content && ' ', p.google_content && googleMark()]),
+          el('h2', { class: 'place__name' }, [categoryIcon(p.category, { small: true }), p.name, p.google_content && ' ', p.google_content && googleMark()]),
           el('button', {
             type: 'button',
             class: 'linklike small',

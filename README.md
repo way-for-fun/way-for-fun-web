@@ -74,10 +74,12 @@ Google Maps Platform 的條款只允許永久保存 `place_id`；Google 給的�
 index.html            頁面骨架與部署設定（site-config JSON）
 style.css             設計 token 與元件樣式
 favicon.png           網站圖示（也當 iPhone 加到主畫面的圖示）
+icons/                裝飾用小圖（地點類別、交通方式、作息）和背景圖案，全是站內 SVG
 js/api.js             唯一呼叫 fetch 的地方（後端位址、逾時、錯誤）
 js/signals.js         AbortSignal.timeout／any 的替代寫法（舊版 Safari 沒有）
 js/route.js           ?view= 網址路由
 js/ui.js              建 DOM、toast、對話框
+js/icons.js           地點類別、交通方式、作息對應到哪張小圖
 js/main.js            進入點：頂端列、畫面切換
 js/store.js           localStorage／sessionStorage 的讀寫與版本轉換（設定、查詢條件）
 js/age.js             月齡與歲數的換算、年齡段文字
@@ -242,10 +244,12 @@ Google Maps Embed API (free, unlimited). Not the Maps JavaScript API, which woul
 index.html            page shell and deployment settings (site-config JSON)
 style.css             design tokens and component styles
 favicon.png           site icon (also the iPhone home-screen icon)
+icons/                decorative icons (place categories, travel modes, routines) and the background pattern, all self-hosted SVG
 js/api.js             the only place that calls fetch (backend base, timeout, errors)
 js/signals.js         fallbacks for AbortSignal.timeout/any (missing in older Safari)
 js/route.js           ?view= URL routing
 js/ui.js              DOM building, toasts, dialogs
+js/icons.js           which icon goes with each place category, travel mode and routine
 js/main.js            entry point: top bar, view switching
 js/store.js           localStorage/sessionStorage access and versioning (settings, search)
 js/age.js             months/years conversion and age-band text

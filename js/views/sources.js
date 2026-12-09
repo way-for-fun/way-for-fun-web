@@ -6,6 +6,7 @@
  */
 
 import { el, spinner, externalLink, errorMessage } from '../ui.js';
+import { titleWith } from '../icons.js';
 import { isCurrent } from '../route.js';
 import { loadMeta } from '../meta.js';
 import { todayTaipei, dateLabel } from '../dates.js';
@@ -38,7 +39,7 @@ function sourceCard(s, dataLoaded) {
 export function sourcesView(_route, ctx) {
   // 標題一直用同一個節點。換畫面時焦點放在標題上（main.js）；資料回來重畫時標題會暫時離開畫面，
   // 焦點要還回去，不然會掉回 body。
-  const title = el('h1', { class: 'page-title' }, '資料來源與授權');
+  const title = titleWith('star', '資料來源與授權');
   const root = el('div', { class: 'section' }, [title, spinner()]);
 
   function render(meta) {

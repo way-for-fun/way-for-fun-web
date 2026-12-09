@@ -8,6 +8,7 @@
  */
 
 import { el, confirmDialog, toast } from '../ui.js';
+import { titleWith } from '../icons.js';
 import { loadPlans, renamePlan, deletePlan, planName, MAX_NAME_CHARS } from '../plans.js';
 import { dateLabel, todayTaipei } from '../dates.js';
 
@@ -22,7 +23,7 @@ function savedTimeText(iso) {
 
 export function savedView(_route, ctx) {
   const root = el('div', { class: 'section' });
-  const title = el('h1', { class: 'page-title' }, '存好的行程');
+  const title = titleWith('book', '存好的行程');
   let editing = null; // 正在改名的行程 id
 
   function render(focusSelector = null) {

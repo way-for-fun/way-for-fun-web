@@ -10,6 +10,8 @@
     ★ connect-src 只列自己和 router-backend：就算哪天頁面被塞進一段惡意程式，
       它也沒辦法把「家」的座標送到別的主機。換後端主機時要跟著改，否則頁面打不了
       任何 API（tests/site-config.test.mjs 會比對下面 site-config 寫的主機）。
+      http://localhost:5010 是本機開發的後端（router-backend 的預設 port）：<meta> 的 CSP 在
+      本機也生效，少了它本機就打不了後端。它只連到使用者自己的電腦，不會把資料送到外面。
     ★ script-src、style-src 都沒有 'unsafe-inline'：頁面裡不能有直接寫在 HTML 裡的
       程式和樣式。部署設定因此寫成下面的 JSON，由 js/site-config.js 讀出來。
     ★ frame-src https://www.google.com：Maps Embed 的地圖。
@@ -18,7 +20,7 @@
     ★ referrer 維持 strict-origin-when-cross-origin：Maps Embed 金鑰限定網站來源，
       設成 no-referrer 的話 Google 收不到來源，地圖會顯示金鑰錯誤。
   -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://router-backend-3hl2.onrender.com; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://router-backend-3hl2.onrender.com http://localhost:5010; frame-src https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>寶寶走走</title>
   <link rel="icon" type="image/png" href="favicon.png">

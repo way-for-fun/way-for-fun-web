@@ -14,6 +14,7 @@
  */
 
 import { el, spinner, externalLink, toast, errorMessage } from '../ui.js';
+import { categoryIcon, titleWith } from '../icons.js';
 import { api, ApiError } from '../api.js';
 import { isCurrent } from '../route.js';
 import {
@@ -198,7 +199,7 @@ function placeCard(p, { onToggle } = {}) {
   }
   return el('article', { class: 'card place' }, [
     el('div', { class: 'place__head' }, [
-      el('h3', { class: 'place__name' }, p.name),
+      el('h3', { class: 'place__name' }, [categoryIcon(p.category), p.name]),
       el('span', { class: 'place__distance' }, `直線 ${kmText(p.distance_km)}`),
     ]),
     el('div', { class: 'place__meta' }, [
@@ -226,8 +227,8 @@ function placeCard(p, { onToggle } = {}) {
 
 // ── 篩選 ──────────────────────────────────────────────────
 
-function chip(label, pressed, onClick) {
-  return el('button', { type: 'button', class: 'chip', 'aria-pressed': String(pressed), onClick }, label);
+function chip(label, pressed, onClick, icon = null) {
+  return el('button', { type: 'button', class: 'chip', 'aria-pressed': String(pressed), onClick }, [icon, label]);
 }
 
 function matches(p, filter) {
@@ -245,7 +246,7 @@ function filterBar(places, filter, onChange) {
       else filter.categories.add(key);
       node.setAttribute('aria-pressed', String(filter.categories.has(key)));
       onChange();
-    });
+    }, categoryIcon(key, { small: true }));
     return node;
   });
   const settingChips = [['all', '全部'], ['indoor', '室內'], ['outdoor', '戶外']].map(([key, label]) => chip(
@@ -301,7 +302,7 @@ export function recommendView(_route, ctx) {
   const search = getSearch();
   const root = el('div', { class: 'section' });
   // 標題一直用同一個節點（換掉內容時會暫時離開畫面，焦點要另外還回去，見 load()）。
-  const title = el('h1', { class: 'page-title' }, '推薦地點');
+  const title = titleWith('trees', '推薦地點');
   const editButton = () => el('button', { type: 'button', class: 'btn btn--ghost btn--small', onClick: () => ctx.go('home') }, '修改條件');
 
   function load() {

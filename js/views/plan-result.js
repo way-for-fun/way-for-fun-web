@@ -15,6 +15,7 @@
  */
 
 import { el, externalLink } from '../ui.js';
+import { categoryIcon, modeIcon, routineIcon, decoIcon } from '../icons.js';
 import { minutesText, metersText } from '../format.js';
 import { dateLabel } from '../dates.js';
 import { embedDirectionsUrl } from '../maps.js';
@@ -102,6 +103,7 @@ function segmentNode(seg, leg, index, fetchCar) {
   ].filter(Boolean).join('・');
   return el('li', { class: `segment segment--${seg.mode}` }, [
     el('div', { class: 'segment__head' }, [
+      modeIcon(seg.mode),
       el('span', { class: 'segment__mode' }, heading),
       seg.walkable && fetchCar && index === 0 && el('span', { class: 'tag tag--good' }, '步行即可'),
       walkBeta && el('span', { class: 'tag tag--warn' }, 'Beta'),
@@ -127,6 +129,7 @@ function legNode(leg) {
     el('div', { class: 'tl__time' }, leg.depart),
     el('div', { class: 'tl__body' }, [
       el('div', { class: 'tl__title' }, [
+        modeIcon(leg.segments?.[0]?.mode),
         `交通 ${minutesText(leg.minutes)}`,
         ' ',
         googleMark(),
@@ -164,7 +167,7 @@ function stopNode(s) {
   return el('li', { class: 'tl tl--stop' }, [
     el('div', { class: 'tl__time' }, s.arrive),
     el('div', { class: 'tl__body card' }, [
-      el('h3', { class: 'place__name' }, [s.name, googleName(s) && ' ', googleName(s) && googleMark()]),
+      el('h3', { class: 'place__name' }, [categoryIcon(s.category, { small: true }), s.name, googleName(s) && ' ', googleName(s) && googleMark()]),
       s.category_label && el('div', { class: 'place__meta' }, s.category_label),
       el('dl', { class: 'facts' }, rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
       s.hours_assumed && el('div', { class: 'small faint' }, '不知道這個地點的營業時間，用了這類地點的一般時間，出發前請再確認。'),
@@ -182,7 +185,8 @@ function routineNode(item, names) {
   return el('li', { class: `tl tl--routine tl--${item.kind}` }, [
     el('div', { class: 'tl__time' }, item.start),
     el('div', { class: 'tl__body routine' }, [
-      el('div', {}, [
+      el('div', { class: 'routine__head' }, [
+        routineIcon(item.kind),
         el('strong', {}, label),
         `　${item.start}–${item.end}${item.where ? `・${item.where}` : ''}`,
         google && ' ',
@@ -201,7 +205,7 @@ function timelineNode(data, originText) {
       case 'depart':
         return el('li', { class: 'tl tl--edge' }, [
           el('div', { class: 'tl__time' }, item.time),
-          el('div', { class: 'tl__body tl__title' }, `出門（${originText}）`),
+          el('div', { class: 'tl__body tl__title' }, [decoIcon('house'), `出門（${originText}）`]),
         ]);
       case 'leg':
         return legNode(item);
@@ -212,7 +216,7 @@ function timelineNode(data, originText) {
       case 'home':
         return el('li', { class: 'tl tl--edge' }, [
           el('div', { class: 'tl__time' }, item.time),
-          el('div', { class: 'tl__body tl__title' }, '到家'),
+          el('div', { class: 'tl__body tl__title' }, [decoIcon('house'), '到家']),
         ]);
       default:
         return null;

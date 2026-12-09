@@ -12,6 +12,7 @@
  */
 
 import { el, asyncButton, errorMessage } from '../ui.js';
+import { modeIcon, titleWith, decoIcon } from '../icons.js';
 import { isCurrent } from '../route.js';
 import { parseAge, ageEcho, UNITS } from '../age.js';
 import { todayTaipei, tripDateRange, usableTripDate, dateLabel, isIsoDate, DEFAULT_MAX_DAYS_AHEAD } from '../dates.js';
@@ -163,7 +164,7 @@ export function homeView(_route, ctx) {
       modesField.setError(null);
       saveDraft();
     },
-  }, MODE_LABELS[m]));
+  }, [modeIcon(m, 'chip__icon'), MODE_LABELS[m]]));
   const modesField = makeField({
     label: '交通方式（可以複選，只會用勾選的方式）',
     control: el('div', { class: 'chips', role: 'group', 'aria-label': '交通方式' }, modeButtons),
@@ -275,8 +276,9 @@ export function homeView(_route, ctx) {
   const showInstallHint = isIos() && !isStandalone() && !settings.installHintDismissed;
 
   return el('div', { class: 'section' }, [
-    el('h1', { class: 'page-title' }, '找地點'),
+    titleWith('balloon', '找地點'),
     el('p', { class: 'muted' }, '輸入寶寶的年齡和出發地，推薦交通來回 4 小時內、適合這個年齡的地方。'),
+    el('div', { class: 'deco-row', 'aria-hidden': 'true' }, [decoIcon('trees', ''), decoIcon('stroller', ''), decoIcon('flower', '')]),
     showInstallHint && installHint(() => updateSettings({ installHintDismissed: true })),
     ageField.node,
     originField.node,
