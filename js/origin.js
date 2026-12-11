@@ -28,7 +28,9 @@
 import { el, confirmDialog, toast, UserError, errorMessage } from './ui.js';
 import { api, ApiError } from './api.js';
 import { inTaiwan, newSessionToken } from './geo.js';
-import { loadSettings, updateSettings, homePoint, homeFromDevice, homeFromGoogle } from './store.js';
+import {
+  loadSettings, updateSettings, homePoint, homeFromDevice, homeFromGoogle, SETTINGS_BASE, SETTINGS_VERSION,
+} from './store.js';
 import { getSearch, clearSearch } from './search.js';
 import { metersText } from './format.js';
 import { resetPlanSessionIfHome } from './views/plan.js';
@@ -88,6 +90,8 @@ function initialKind(settings) {
  *   resolve()    送出時呼叫，回傳 { lat, lng, kind }；選得不完整丟 UserError，查家的座標失敗丟 ApiError
  *   showError()  在元件底下顯示錯誤（送出時檢查不過）
  */
+let storageListener = null;
+
 export function createOriginPicker() {
   let settings = loadSettings();
   let kind = initialKind(settings);
@@ -102,6 +106,37 @@ export function createOriginPicker() {
 
   const root = el('div', { class: 'origin' });
   const errorNode = el('div', { class: 'field__error', role: 'alert', hidden: true });
+
+  // 另一個分頁改了或刪了家：storage 事件只送到「其他」分頁，這裡跟著更新畫面。
+  // 正在輸入地址時只換上面的 chip，不重畫面板，打到一半的字不會不見。
+  // 畫面上同時只有一個選擇器：建新的時拿掉舊的監聽，換頁再回來不會越積越多。
+  const settingsKey = `${SETTINGS_BASE}:v${SETTINGS_VERSION}`;
+  function onStorage(event) {
+    if (!root.isConnected) return;
+    if (event.key !== null && event.key !== settingsKey) return;
+    const before = JSON.stringify(settings.home ?? null);
+    settings = loadSettings();
+    if (JSON.stringify(settings.home ?? null) === before) return;
+    if (!settings.home) {
+      // 家在別的分頁被刪了：這個分頁記憶體裡從家出發的查詢和行程也一起忘掉（裡面有家的座標）。
+      if (getSearch()?.originKind === 'home') clearSearch();
+      resetPlanSessionIfHome();
+    }
+    if (kind === 'home' && !settings.home) {
+      kind = 'current';
+      memory.kind = kind;
+    }
+    if (kind === 'address' && root.firstChild) {
+      root.firstChild.replaceWith(kindChips());
+    } else {
+      render();
+    }
+  }
+  if (typeof window !== 'undefined') {
+    if (storageListener) window.removeEventListener('storage', storageListener);
+    storageListener = onStorage;
+    window.addEventListener('storage', onStorage);
+  }
 
   function setKind(next, focusKey = null) {
     cancelSuggest();
