@@ -10,7 +10,7 @@ import {
   PLANS_BASE, normalizeInput, normalizePin, buildPlanBody, fetchPlan, cachedPlan, forgetPlan, clearPlanCache,
   applySuggestion, canApply, loadPlans, addPlan, updatePlan, renamePlan, deletePlan, getPlan, normalizeSavedPlan,
   inputForSaving, defaultStay, minStay, ageNow, originReady, isStopKey, defaultPlanName, MAX_NAME_CHARS,
-  planName, primePlan, forgetHomeOrigins,
+  planName, primePlan, forgetHomeOrigins, MAX_PLANS,
 } from '../js/plans.js';
 import { normalizeRoutine, validateRoutine, routineBody, defaultFeedInterval } from '../js/routine.js';
 import { normalizeSettings, normalizeSearch, readVersioned } from '../js/store.js';
@@ -358,6 +358,19 @@ test('讀不懂的單筆不顯示但原樣留著、其他照讀；整份讀不�
   assert.deepEqual(loadPlans({ storage: new MemoryStorage({ [KEY]: '{oops' }), now: NOW }), []);
   assert.deepEqual(loadPlans({ storage: new BrokenStorage(), now: NOW }), []);
   assert.equal(addPlan({ input: input(), pin: pin() }, { storage: new BrokenStorage(), now: NOW }).saved, false);
+});
+
+test('超過上限時拿掉最舊的，並回報拿掉幾個', () => {
+  const storage = new MemoryStorage();
+  for (let i = 0; i < MAX_PLANS; i += 1) {
+    const r = addPlan({ input: input(), pin: pin() }, { storage, now: new Date(NOW.getTime() + i * 1000), id: `p-${i}` });
+    assert.equal(r.dropped, 0);
+  }
+  const r = addPlan({ input: input(), pin: pin() }, { storage, now: new Date(NOW.getTime() + 99_000), id: 'p-new' });
+  assert.equal(r.dropped, 1);
+  const ids = loadPlans({ storage, now: NOW }).map((p) => p.id);
+  assert.equal(ids.length, MAX_PLANS);
+  assert.ok(!ids.includes('p-0') && ids.includes('p-new'));
 });
 
 test('刪除家：從家出發的行程拿掉座標但照留，其他行程不動', () => {
