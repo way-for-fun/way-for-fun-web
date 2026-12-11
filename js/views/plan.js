@@ -25,7 +25,7 @@ import { categoryIcon, titleWith } from '../icons.js';
 import { api, ApiError } from '../api.js';
 import { isCurrent } from '../route.js';
 import { getSearch, selectedPlaces, unselect, selectedFetchedAt, MAX_SELECTED } from '../search.js';
-import { loadSettings, updateSettings, homeFromGoogle } from '../store.js';
+import { loadSettings, updateSettings, homeFromGoogle, homePoint } from '../store.js';
 import {
   buildPlanBody, fetchPlan, cachedPlan, forgetPlan, applySuggestion, canApply, normalizePin, defaultStay, primePlan,
   clearPlanCache,
@@ -734,7 +734,8 @@ export function planView(route, ctx) {
               return;
             }
             // 新的日期是使用者自己選的，存回去；下次打開就是這一天。
-            updatePlan(plan.id, { input: { ...plan.input, date } });
+            const latest = getPlan(plan.id);
+            if (latest) updatePlan(plan.id, { input: { ...latest.input, date } });
             openSaved(plan.id, { date });
           },
         }, '用這個日期重新排'),
@@ -745,8 +746,17 @@ export function planView(route, ctx) {
   }
 
   async function resolveOrigin(plan) {
-    const origin = plan.input.origin;
+    let origin = plan.input.origin;
     if (originReady(plan.input)) return { ...origin };
+    if (plan.input.originKind === 'home' && !origin.place_id) {
+      // 家刪掉過（forgetHomeOrigins）：改用現在的家；還沒設定新的家就請使用者重新選出發地。
+      const home = loadSettings().home;
+      if (!home) return null;
+      const point = homePoint(home);
+      if (point) return home.source === 'google' ? { ...point, fetched_at: home.fetched_at, place_id: home.place_id } : point;
+      if (home.source !== 'google') return null;
+      origin = { place_id: home.place_id };
+    }
     if (!origin.place_id) return null;
     const waiting = spinner('確認出發地的位置…');
     show(waiting);
@@ -760,7 +770,9 @@ export function planView(route, ctx) {
     }
     if (!inTaiwan(found?.lat, found?.lng)) return null;
     const fresh = { place_id: origin.place_id, lat: found.lat, lng: found.lng, fetched_at: new Date().toISOString() };
-    updatePlan(plan.id, { input: { ...plan.input, origin: fresh } });
+    // ★ 重新讀一次再寫：等回應的時候，這個行程可能在別的分頁改過，不能用舊的內容蓋掉。
+    const latest = getPlan(plan.id);
+    if (latest) updatePlan(plan.id, { input: { ...latest.input, origin: fresh } });
     // 出發地是用地址設定的家：家的座標也一起更新（同一個 place_id、同一次查詢）。
     const home = loadSettings().home;
     if (home?.source === 'google' && home.place_id === origin.place_id) {
@@ -799,7 +811,9 @@ export function planView(route, ctx) {
     if (!isCurrent(ctx.instance)) return;
     if (!origin) {
       show(
-        el('div', { class: 'notice notice--warn' }, '這個行程的出發地位置已經不能用了（從 Google 查到的座標只能保存 30 天）。請回到「找地點」重新選出發地，再排一次。'),
+        el('div', { class: 'notice notice--warn' }, plan.input.originKind === 'home' && !loadSettings().home
+          ? '這個行程是從家出發，但家已經刪除了。請到「找地點」重新設定家，或選別的出發地再排一次。'
+          : '這個行程的出發地位置已經不能用了（從 Google 查到的座標只能保存 30 天）。請回到「找地點」重新選出發地，再排一次。'),
         el('div', { class: 'row wrap' }, [
           el('button', { type: 'button', class: 'btn btn--primary btn--small', onClick: () => ctx.go('home') }, '去找地點'),
           el('button', { type: 'button', class: 'btn btn--ghost btn--small', onClick: () => ctx.go('saved') }, '回存好的行程'),

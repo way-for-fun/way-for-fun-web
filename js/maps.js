@@ -3,7 +3,7 @@
  *
  * - 嵌入地圖用 Maps Embed API（免費、不限次數），金鑰是 index.html 填的瀏覽器金鑰
  *   （限定 referrer、只開 Maps Embed）。沒填金鑰就不嵌地圖，只給「在 Google 地圖開啟」的連結。
- * - 導航連結用 Google Maps URLs（https://www.google.com/maps/dir/?api=1...），不用金鑰。
+ * - 導航連結（Google Maps URLs）由後端組好放在回應裡（navigation_url、maps_url），不在這裡。
  *
  * ★ 不用 Maps JavaScript API：它要放寬 Content-Security-Policy（nonce 或 'unsafe-eval'），
  *   Embed 只要 frame-src https://www.google.com。
@@ -12,10 +12,6 @@
  */
 
 const EMBED_BASE = 'https://www.google.com/maps/embed/v1/';
-const DIR_BASE = 'https://www.google.com/maps/dir/';
-
-/** Google Maps URLs 的 travelmode。 */
-const TRAVEL_MODES = { drive: 'driving', walk: 'walking', bus: 'transit', metro: 'transit', transit: 'transit' };
 
 function coord(n) {
   return Number(n).toFixed(6);
@@ -47,15 +43,4 @@ export function embedDirectionsUrl(key, { from, to, mode }) {
     region: 'TW',
   });
   return `${EMBED_BASE}directions?${params}`;
-}
-
-/** 「在 Google 地圖導航」：從 from 到 to，用 mode 的交通方式。 */
-export function directionsUrl({ from, to, mode }) {
-  const params = new URLSearchParams({ api: '1' });
-  if (from) params.set('origin', `${coord(from.lat)},${coord(from.lng)}`);
-  params.set('destination', `${coord(to.lat)},${coord(to.lng)}`);
-  if (to.placeId) params.set('destination_place_id', to.placeId);
-  const travelmode = TRAVEL_MODES[mode];
-  if (travelmode) params.set('travelmode', travelmode);
-  return `${DIR_BASE}?${params}`;
 }

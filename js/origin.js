@@ -32,6 +32,7 @@ import { loadSettings, updateSettings, homePoint, homeFromDevice, homeFromGoogle
 import { getSearch, clearSearch } from './search.js';
 import { metersText } from './format.js';
 import { resetPlanSessionIfHome } from './views/plan.js';
+import { forgetHomeOrigins } from './plans.js';
 
 const KINDS = [
   { key: 'home', label: '家' },
@@ -160,7 +161,7 @@ export function createOriginPicker() {
   async function removeHome() {
     const ok = await confirmDialog({
       title: '刪除家？',
-      body: '刪除後，要重新設定才能從「家」出發。',
+      body: '刪除後，要重新設定才能從「家」出發。存好的行程裡從家出發的，打開時會改用新設定的家。',
       confirmText: '刪除',
       danger: true,
     });
@@ -170,6 +171,8 @@ export function createOriginPicker() {
     if (getSearch()?.originKind === 'home') clearSearch();
     // 從家出發排的行程和結果（記憶體裡）也一起忘掉：裡面有家的座標。
     resetPlanSessionIfHome();
+    // 存好的行程裡從家出發的那幾個，也拿掉家的座標（打開時改用那時候的家）。
+    forgetHomeOrigins();
     // 按對話框的按鈕時焦點在對話框裡，對話框關掉後要明確給一個地方。
     setKind('current', 'kind-current');
   }
@@ -480,6 +483,13 @@ export function createOriginPicker() {
     }
     if (!inTaiwan(found?.lat, found?.lng)) throw new UserError('家的位置查不到了，請刪除家再重新設定');
     const fetchedAt = new Date().toISOString();
+    // ★ 等回應的時候，家可能已經被刪掉或換掉了（這個分頁或另一個分頁）。重新讀一次儲存，
+    //   還是同一個家才更新座標，不然會把刪掉的家寫回來。
+    const current = loadSettings();
+    if (current.home?.source !== 'google' || current.home.place_id !== home.place_id) {
+      settings = current;
+      throw new UserError('家的設定剛剛改過了，請再按一次');
+    }
     ({ settings } = updateSettings({
       home: homeFromGoogle({ place_id: home.place_id, lat: found.lat, lng: found.lng, fetched_at: fetchedAt }),
     }));

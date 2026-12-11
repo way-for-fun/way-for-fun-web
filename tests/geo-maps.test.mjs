@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { inTaiwan, newSessionToken } from '../js/geo.js';
-import { embedPlaceUrl, embedDirectionsUrl, directionsUrl } from '../js/maps.js';
+import { embedPlaceUrl, embedDirectionsUrl } from '../js/maps.js';
 
 test('台灣範圍包含離島，不含國外；不是數字不算', () => {
   assert.ok(inTaiwan(25.0478, 121.517), '台北車站');
@@ -38,7 +38,7 @@ test('嵌入地圖：沒有金鑰就不嵌；有 place_id 用 place_id，否則�
   assert.equal(byCoord.searchParams.get('q'), '25.047800,121.517000');
 });
 
-test('路線嵌入地圖與導航連結：交通方式對到 Google 的寫法', () => {
+test('路線嵌入地圖：交通方式對到 Google 的寫法', () => {
   const from = { lat: 25.0478, lng: 121.517 };
   const to = { lat: 24.9983, lng: 121.581, placeId: 'ChIJ_zoo' };
   assert.equal(embedDirectionsUrl('', { from, to, mode: 'drive' }), null);
@@ -48,12 +48,4 @@ test('路線嵌入地圖與導航連結：交通方式對到 Google 的寫法', 
   assert.equal(embed.searchParams.get('destination'), 'place_id:ChIJ_zoo');
   assert.equal(new URL(embedDirectionsUrl('KEY', { from, to, mode: 'walk' })).searchParams.get('mode'), 'walking');
 
-  const nav = new URL(directionsUrl({ from, to, mode: 'drive' }));
-  assert.equal(nav.origin + nav.pathname, 'https://www.google.com/maps/dir/');
-  assert.equal(nav.searchParams.get('api'), '1');
-  assert.equal(nav.searchParams.get('origin'), '25.047800,121.517000');
-  assert.equal(nav.searchParams.get('destination_place_id'), 'ChIJ_zoo');
-  assert.equal(nav.searchParams.get('travelmode'), 'driving');
-  assert.equal(new URL(directionsUrl({ to, mode: 'bus' })).searchParams.get('travelmode'), 'transit');
-  assert.equal(new URL(directionsUrl({ to })).searchParams.has('origin'), false, '沒給起點就讓 Google 用目前位置');
 });

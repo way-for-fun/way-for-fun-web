@@ -23,7 +23,10 @@
  *     打開行程時用 place_id 重新查。手機定位（家、目前位置）是使用者自己的資料，沒有期限。
  *   - 開放資料的地點附的 location：沒有座標的親子館，推薦時用的是 Google 比對到的座標，一樣 30 天。
  *     過期就拿掉；後端那時候查不到座標，會回「找不到這個地點」，請使用者重新從推薦選。
- * ★ 讀不懂的單筆行程丟掉，其他照讀；整份讀不懂當作沒有。
+ * ★ 從家出發的行程：刪除家時拿掉座標（forgetHomeOrigins），origin 變成 {}，打開時改用那時候的家。
+ * ★ 讀不懂的單筆行程不顯示，但原樣留在儲存裡（最多 MAX_UNREADABLE 筆），不在讀取時刪掉：
+ *   以後格式檢查改嚴、或手機時鐘不準時，才不會一打開頁面就把使用者的行程安靜地刪掉。
+ *   整份讀不懂當作沒有。
  *
  * 這一支不碰 window／document（storage 由呼叫端傳入），node --test 可以直接載入。
  */
@@ -131,7 +134,9 @@ function normalizeOrigin(raw, kind, now) {
       Object.assign(origin, { lat: raw.lat, lng: raw.lng });
     }
   }
-  return origin.lat !== undefined || origin.place_id ? origin : null;
+  if (origin.lat !== undefined || origin.place_id) return origin;
+  // 從家出發、但家已經刪掉了（forgetHomeOrigins）：留下空的出發地，打開時改用現在的家。
+  return kind === 'home' ? {} : null;
 }
 
 /**
@@ -254,14 +259,18 @@ export function fetchPlan(body, post) {
   const key = planKey(body);
   if (results.has(key)) return Promise.resolve(results.get(key));
   if (pendingPlans.has(key)) return pendingPlans.get(key);
+  // ★ 等回應的時候快取可能被清掉（刪除家：結果裡有家的座標），或同一份內容已經換成新的請求。
+  //   只有這個請求還是 pendingPlans 裡登記的那一個，才記住結果、才把登記拿掉。
   const promise = Promise.resolve().then(post).then(
     (data) => {
-      remember(key, data);
-      pendingPlans.delete(key);
+      if (pendingPlans.get(key) === promise) {
+        remember(key, data);
+        pendingPlans.delete(key);
+      }
       return data;
     },
     (err) => {
-      pendingPlans.delete(key);
+      if (pendingPlans.get(key) === promise) pendingPlans.delete(key);
       throw err;
     },
   );
@@ -378,6 +387,15 @@ export function normalizeSavedPlan(raw, now = new Date()) {
 // 存好的行程格式改版時，在這裡加 { 1: (v1) => v2 } 並把 PLANS_VERSION 加一（store.js 的 readVersioned）。
 export const PLAN_MIGRATIONS = {};
 
+// 讀不懂、但先留著的行程最多幾筆（不讓儲存無限長大）。
+const MAX_UNREADABLE = 20;
+
+/** 儲存裡讀不懂的那幾筆，原樣。 */
+function unreadable(raw, now) {
+  const list = isObject(raw) && Array.isArray(raw.plans) ? raw.plans : [];
+  return list.filter((item) => normalizeSavedPlan(item, now) === null).slice(0, MAX_UNREADABLE);
+}
+
 function normalizeAll(raw, now) {
   const list = isObject(raw) && Array.isArray(raw.plans) ? raw.plans : [];
   const out = [];
@@ -389,20 +407,33 @@ function normalizeAll(raw, now) {
 }
 
 /**
- * 讀全部存好的行程（新的在前面）。整理後跟存著的不一樣（座標過期被拿掉、壞掉的被丟掉）就寫回去：
- * 過期的 Google 座標不能留在儲存裡。
+ * 讀全部存好的行程（新的在前面）。整理後跟存著的不一樣（座標過期被拿掉）就寫回去：過期的 Google 座標
+ * 不能留在儲存裡。讀不懂的那幾筆原樣留著（見檔案開頭）。
  */
 export function loadPlans({ storage = defaultLocal(), now = new Date() } = {}) {
   const raw = readVersioned(storage, PLANS_BASE, PLANS_VERSION, PLAN_MIGRATIONS);
   const plans = normalizeAll(raw, now);
-  if (raw !== null && JSON.stringify(raw) !== JSON.stringify({ plans })) {
-    writeVersioned(storage, PLANS_BASE, PLANS_VERSION, { plans });
+  const next = { plans: [...plans, ...unreadable(raw, now)] };
+  if (raw !== null && JSON.stringify(raw) !== JSON.stringify(next)) {
+    writeVersioned(storage, PLANS_BASE, PLANS_VERSION, next);
   }
   return plans;
 }
 
 function writeAll(plans, storage, now) {
-  return writeVersioned(storage, PLANS_BASE, PLANS_VERSION, { plans: normalizeAll({ plans }, now) });
+  const keep = unreadable(readVersioned(storage, PLANS_BASE, PLANS_VERSION, PLAN_MIGRATIONS), now);
+  return writeVersioned(storage, PLANS_BASE, PLANS_VERSION, { plans: [...normalizeAll({ plans }, now), ...keep] });
+}
+
+/**
+ * 刪除家的時候呼叫：從家出發的行程拿掉出發地的座標（那是被刪掉的家的位置），打開時改用那時候的家。
+ * 回傳是否存成功（沒有這種行程也是 true）。
+ */
+export function forgetHomeOrigins({ storage = defaultLocal(), now = new Date() } = {}) {
+  const plans = loadPlans({ storage, now });
+  if (!plans.some((p) => p.input.originKind === 'home' && Object.keys(p.input.origin).length)) return true;
+  return writeAll(plans.map((p) => (p.input.originKind === 'home' ? { ...p, input: { ...p.input, origin: {} } } : p)),
+    storage, now);
 }
 
 export function getPlan(id, options = {}) {

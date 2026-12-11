@@ -237,7 +237,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 
 /* ── 標籤 ───────────────────────────────────────────────── */
 
-.tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag {
   display: inline-flex;
   align-items: center;
@@ -248,9 +247,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   background: var(--surface-2);
   color: var(--ink-soft);
 }
-.tag--block { background: var(--danger-soft); color: var(--danger); }
 .tag--warn { background: var(--warn-soft); color: var(--warn); }
-.tag--info { background: var(--info-soft); color: var(--info); }
 .tag--good { background: var(--good-soft); color: var(--good); }
 
 /* ── 卡片與清單 ─────────────────────────────────────────── */

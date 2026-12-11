@@ -10,7 +10,7 @@ import {
   PLANS_BASE, normalizeInput, normalizePin, buildPlanBody, fetchPlan, cachedPlan, forgetPlan, clearPlanCache,
   applySuggestion, canApply, loadPlans, addPlan, updatePlan, renamePlan, deletePlan, getPlan, normalizeSavedPlan,
   inputForSaving, defaultStay, minStay, ageNow, originReady, isStopKey, defaultPlanName, MAX_NAME_CHARS,
-  planName, primePlan,
+  planName, primePlan, forgetHomeOrigins,
 } from '../js/plans.js';
 import { normalizeRoutine, validateRoutine, routineBody, defaultFeedInterval } from '../js/routine.js';
 import { normalizeSettings, normalizeSearch, readVersioned } from '../js/store.js';
@@ -152,6 +152,25 @@ test('請求內容：作息只送填了的欄位；不排餵奶時不送間隔�
 });
 
 // ── 同樣的內容不重送 ──────────────────────────────────────
+
+test('等回應時快取被清掉（刪除家）：回來的結果不記住，也不會拿掉新請求的登記', async () => {
+  clearPlanCache();
+  const body = buildPlanBody(input({ originKind: 'home' }));
+  let release;
+  const first = fetchPlan(body, () => new Promise((res) => { release = res; }));
+  await Promise.resolve();
+  clearPlanCache();
+  let releaseSecond;
+  const second = fetchPlan(body, () => new Promise((res) => { releaseSecond = res; }));
+  await Promise.resolve();
+  release(okResponse());
+  await first;
+  assert.equal(cachedPlan(body), null, '舊請求的結果不記住');
+  assert.equal(fetchPlan(body, () => { throw new Error('不該重送'); }), second, '新請求的登記還在');
+  releaseSecond(okResponse());
+  await second;
+  assert.ok(cachedPlan(body));
+});
 
 test('同一份內容還在排：再要一次沿用同一個請求，結果回來後直接用記住的', async () => {
   clearPlanCache();
@@ -326,14 +345,30 @@ test('清單：新的在前面；刪除；更新；找不到的 id', () => {
   assert.deepEqual(loadPlans({ storage, now: NOW }).map((p) => p.id), ['p-new']);
 });
 
-test('讀不懂的單筆丟掉、其他照讀；整份讀不懂當作沒有；儲存被關掉不會丟例外', () => {
+test('讀不懂的單筆不顯示但原樣留著、其他照讀；整份讀不懂當作沒有；儲存被關掉不會丟例外', () => {
   const good = { id: 'p-1', name: 'a', saved_at: NOW.toISOString(), input: input(), pin: pin() };
-  const storage = new MemoryStorage({ [KEY]: JSON.stringify({ plans: [good, { id: 'bad id!' }, 42, { ...good, id: 'p-2', input: {} }] }) });
+  const odd = { ...good, id: 'p-2', input: {} };
+  const storage = new MemoryStorage({ [KEY]: JSON.stringify({ plans: [good, { id: 'bad id!' }, 42, odd] }) });
   assert.deepEqual(loadPlans({ storage, now: NOW }).map((p) => p.id), ['p-1']);
-  assert.deepEqual(JSON.parse(storage.getItem(KEY)).plans.map((p) => p.id), ['p-1'], '整理後寫回去');
+  const stored = () => JSON.parse(storage.getItem(KEY)).plans;
+  assert.deepEqual(stored().slice(1), [{ id: 'bad id!' }, 42, odd], '讀不懂的不在讀取時刪掉');
+  addPlan({ input: input(), pin: pin() }, { storage, now: NOW, id: 'p-3' });
+  assert.deepEqual(stored().slice(2), [{ id: 'bad id!' }, 42, odd], '存新的行程也不會把它們丟掉');
+  assert.deepEqual(loadPlans({ storage, now: NOW }).map((p) => p.id).sort(), ['p-1', 'p-3']);
   assert.deepEqual(loadPlans({ storage: new MemoryStorage({ [KEY]: '{oops' }), now: NOW }), []);
   assert.deepEqual(loadPlans({ storage: new BrokenStorage(), now: NOW }), []);
   assert.equal(addPlan({ input: input(), pin: pin() }, { storage: new BrokenStorage(), now: NOW }).saved, false);
+});
+
+test('刪除家：從家出發的行程拿掉座標但照留，其他行程不動', () => {
+  const storage = new MemoryStorage();
+  addPlan({ input: input({ originKind: 'home', origin: { lat: 25.03, lng: 121.56 } }), pin: pin() }, { storage, now: NOW, id: 'p-home' });
+  addPlan({ input: input(), pin: pin() }, { storage, now: NOW, id: 'p-here' });
+  assert.ok(forgetHomeOrigins({ storage, now: NOW }));
+  assert.deepEqual(getPlan('p-home', { storage, now: NOW }).input.origin, {});
+  assert.equal(originReady(getPlan('p-home', { storage, now: NOW }).input), false);
+  assert.deepEqual(getPlan('p-here', { storage, now: NOW }).input.origin, TAIPEI_STATION);
+  assert.ok(!storage.getItem(KEY).includes('121.56'), '家的座標不留在儲存裡');
 });
 
 test('pin 跟地點對不起來時丟掉 pin，行程本身照留（打開時重新排）', () => {

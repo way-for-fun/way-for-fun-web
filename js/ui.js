@@ -172,11 +172,6 @@ export function closeDialog() {
   openDialog?.(false);
 }
 
-/** 只有一個「確認」的告知對話框。 */
-export function alertDialog({ title, body }) {
-  return confirmDialog({ title, body, confirmText: '確認', cancelText: null });
-}
-
 /**
  * 會打 API 的按鈕：按下去之後 disabled 並顯示忙碌狀態，使用者看得出來它在跑，
  * 不會以為沒反應而連點。

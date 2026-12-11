@@ -139,11 +139,6 @@ export const api = {
   post: (path, body, options) => request('POST', path, { ...options, body }),
 };
 
-/** 後端的完整網址（含路徑前綴），給不經過 request() 的地方用。 */
-export function apiUrl(path) {
-  return new URL(API_BASE + path, window.location.origin).href;
-}
-
 /**
  * router-backend 自己的路徑（保活用的 /health），不在 /way-for-fun 底下。
  * 後端位址沒設時回 null。

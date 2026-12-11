@@ -91,7 +91,7 @@ js/search.js          推薦的查詢條件、結果與選取的地點
 js/plans.js           排行程的請求、結果快取、套用建議、存好的行程
 js/routine.js         寶寶作息的格式與檢查
 js/timeline.js        時間軸的整理（作息插進時間軸、路線地圖的座標）
-js/maps.js            Maps Embed 與 Google Maps 導航網址
+js/maps.js            Maps Embed 的網址
 js/meta.js            /api/meta（類別、資料來源與匯入日期）
 js/keepalive.js       頁面顯示時定期打 /health，減少 Render 休眠
 js/views/             各畫面：home（找地點）、recommend（推薦）、plan 與 plan-result（排行程）、
@@ -261,7 +261,7 @@ js/search.js          recommendation conditions, results and picked places
 js/plans.js           plan requests, result cache, applying suggestions, saved plans
 js/routine.js         baby routine format and checks
 js/timeline.js        timeline helpers (routine items in the timeline, route-map coordinates)
-js/maps.js            Maps Embed and Google Maps navigation URLs
+js/maps.js            Maps Embed URLs
 js/meta.js            /api/meta (categories, data sources and import dates)
 js/keepalive.js       pings /health while the page is visible to reduce Render sleeps
 js/views/             screens: home (find places), recommend, plan and plan-result (itinerary),
