@@ -448,7 +448,9 @@ export function addPlan({ input, pin, name }, { storage = defaultLocal(), now = 
   const plan = normalizeSavedPlan({ id, name, saved_at: now.toISOString(), input, pin }, now);
   if (!plan) return { plan: null, saved: false };
   const plans = [plan, ...loadPlans({ storage, now }).filter((p) => p.id !== id)];
-  return { plan, saved: writeAll(plans, storage, now) };
+  // 最多留 MAX_PLANS 筆：超過的（最舊的）會被拿掉，回報幾筆讓畫面告訴使用者，不默默消失。
+  const dropped = Math.max(0, plans.length - MAX_PLANS);
+  return { plan, saved: writeAll(plans, storage, now), dropped };
 }
 
 /** 改一筆（名稱、輸入、pin）。找不到回 { plan: null, saved: false }。 */

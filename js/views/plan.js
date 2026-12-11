@@ -29,7 +29,7 @@ import { loadSettings, updateSettings, homeFromGoogle, homePoint } from '../stor
 import {
   buildPlanBody, fetchPlan, cachedPlan, forgetPlan, applySuggestion, canApply, normalizePin, defaultStay, primePlan,
   clearPlanCache,
-  addPlan, updatePlan, getPlan, inputForSaving, ageNow, originReady, STAY_RANGE, MIN_BOOKED_MINUTES,
+  addPlan, updatePlan, getPlan, inputForSaving, ageNow, originReady, STAY_RANGE, MIN_BOOKED_MINUTES, MAX_PLANS,
 } from '../plans.js';
 import {
   validateRoutine, normalizeRoutine, defaultFeedInterval, defaultFeeding, ROUTINE_DEFAULTS, FEEDING_LABELS, MAX_NAPS,
@@ -603,7 +603,11 @@ export function planView(route, ctx) {
       toast('這個瀏覽器不能存資料（可能開了私密瀏覽），存不了行程', { error: true, duration: 6000 });
       return;
     }
-    toast(existing ? '已更新存下的行程' : '已存下，可以在「存好的行程」改名字');
+    if (result.dropped) {
+      toast(`已存下。存好的行程最多 ${MAX_PLANS} 個，最舊的 ${result.dropped} 個已經拿掉`, { duration: 6000 });
+    } else {
+      toast(existing ? '已更新存下的行程' : '已存下，可以在「存好的行程」改名字');
+    }
     button.textContent = '已存下';
     button.disabled = true;
     // 網址換成這個存好的行程：重新整理（勾選和這次的結果只在記憶體）時會打開它，而不是退回推薦。
