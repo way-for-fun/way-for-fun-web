@@ -13,10 +13,11 @@ import { readRoute, pushRoute, replaceRoute, onRouteChange, lookup, newInstance 
 import { rootUrl } from './api.js';
 import { startKeepAlive } from './keepalive.js';
 import { loadMeta } from './meta.js';
-import { searchReady } from './search.js';
+import { searchReady, getSearch, clearSearch } from './search.js';
+import { loadSettings, SETTINGS_BASE, SETTINGS_VERSION } from './store.js';
 import { homeView } from './views/home.js';
 import { recommendView } from './views/recommend.js';
-import { planView, planReady } from './views/plan.js';
+import { planView, planReady, resetPlanSessionIfHome } from './views/plan.js';
 import { savedView } from './views/saved.js';
 import { sourcesView } from './views/sources.js';
 import { getPlan, loadPlans } from './plans.js';
@@ -160,6 +161,22 @@ try {
 }
 
 onRouteChange(() => showFromUrl({ replace: true }));
+
+// 家在別的分頁被刪了（storage 事件只送到「其他」分頁）：不管這個分頁停在哪一頁，記憶體和 sessionStorage
+// 裡從家出發的查詢和行程都要忘掉（裡面有被刪掉的家的座標），畫面也跟著重畫。只有首頁的出發地選擇器
+// 監聽是不夠的：停在結果頁或行程頁的分頁收不到，之後存行程還會把家的座標寫回去。
+const SETTINGS_KEY = `${SETTINGS_BASE}:v${SETTINGS_VERSION}`;
+window.addEventListener('storage', (event) => {
+  if (event.key !== null && event.key !== SETTINGS_KEY) return;
+  if (loadSettings().home) return;
+  let forgot = false;
+  if (getSearch()?.originKind === 'home') {
+    clearSearch();
+    forgot = true;
+  }
+  if (resetPlanSessionIfHome()) forgot = true;
+  if (forgot) showFromUrl({ replace: true });
+});
 
 showFromUrl({ replace: true });
 

@@ -83,11 +83,13 @@ function tripDate(search) {
  * 刪除家之後呼叫：這次的行程是從家出發的話，忘掉行程和排好的結果（裡面有家的座標）。
  * 「再試一次」「重新查交通」也不能再把刪掉的家的座標送出去。
  */
+/** 從家出發的行程畫面忘掉（家被刪了）。有忘掉東西回 true。 */
 export function resetPlanSessionIfHome() {
-  if (session?.input?.originKind !== 'home') return;
+  if (session?.input?.originKind !== 'home') return false;
   session = null;
   dateOverride = null;
   clearPlanCache();
+  return true;
 }
 
 const keysOf = (list) => list.map((x) => x.key).sort().join('|');

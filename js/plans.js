@@ -31,7 +31,7 @@
  * 這一支不碰 window／document（storage 由呼叫端傳入），node --test 可以直接載入。
  */
 
-import { readVersioned, writeVersioned, freshFetchedAt, PLACE_ID, MODES } from './store.js';
+import { readVersioned, writeVersioned, freshFetchedAt, PLACE_ID, MODES, loadSettings } from './store.js';
 import { inTaiwan } from './geo.js';
 import { isIsoDate, dateLabel, todayTaipei } from './dates.js';
 import { normalizeRoutine, routineBody, isHhmm, toMinutes } from './routine.js';
@@ -436,6 +436,15 @@ export function forgetHomeOrigins({ storage = defaultLocal(), now = new Date() }
     storage, now);
 }
 
+/**
+ * 要寫進儲存的輸入：從家出發、但家已經刪掉了（可能是在別的分頁刪的，這個分頁記憶體裡還留著舊的家），
+ * 不能把被刪掉的家的座標寫回去。
+ */
+function withoutDeletedHome(input, storage, now) {
+  if (input?.originKind !== 'home' || loadSettings({ storage, now }).home) return input;
+  return { ...input, origin: {} };
+}
+
 export function getPlan(id, options = {}) {
   return loadPlans(options).find((p) => p.id === id) ?? null;
 }
@@ -445,7 +454,8 @@ export function getPlan(id, options = {}) {
  * 超過上限時丟掉最舊的。
  */
 export function addPlan({ input, pin, name }, { storage = defaultLocal(), now = new Date(), id = newPlanId(now) } = {}) {
-  const plan = normalizeSavedPlan({ id, name, saved_at: now.toISOString(), input, pin }, now);
+  const plan = normalizeSavedPlan({ id, name, saved_at: now.toISOString(), input: withoutDeletedHome(input, storage, now), pin },
+    now);
   if (!plan) return { plan: null, saved: false };
   const plans = [plan, ...loadPlans({ storage, now }).filter((p) => p.id !== id)];
   // 最多留 MAX_PLANS 筆：超過的（最舊的）會被拿掉，回報幾筆讓畫面告訴使用者，不默默消失。
@@ -458,7 +468,8 @@ export function updatePlan(id, patch, { storage = defaultLocal(), now = new Date
   const plans = loadPlans({ storage, now });
   const i = plans.findIndex((p) => p.id === id);
   if (i < 0) return { plan: null, saved: false };
-  const plan = normalizeSavedPlan({ ...plans[i], ...patch, id }, now);
+  const next = patch.input ? { ...patch, input: withoutDeletedHome(patch.input, storage, now) } : patch;
+  const plan = normalizeSavedPlan({ ...plans[i], ...next, id }, now);
   if (!plan) return { plan: null, saved: false };
   plans[i] = plan;
   return { plan, saved: writeAll(plans, storage, now) };
