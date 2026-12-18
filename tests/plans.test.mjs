@@ -13,7 +13,7 @@ import {
   planName, primePlan, forgetHomeOrigins, MAX_PLANS,
 } from '../js/plans.js';
 import { normalizeRoutine, validateRoutine, routineBody, defaultFeedInterval } from '../js/routine.js';
-import { normalizeSettings, normalizeSearch, readVersioned } from '../js/store.js';
+import { normalizeSettings, normalizeSearch, readVersioned, saveSettings, homeFromDevice } from '../js/store.js';
 import { navPoints, mergeTimeline, googleName, googleStopNames, mentionsGoogleStop } from '../js/timeline.js';
 
 class MemoryStorage {
@@ -373,8 +373,13 @@ test('超過上限時拿掉最舊的，並回報拿掉幾個', () => {
   assert.ok(!ids.includes('p-0') && ids.includes('p-new'));
 });
 
+function withHome(storage) {
+  saveSettings({ home: homeFromDevice({ lat: 25.03, lng: 121.56 }) }, { storage, now: NOW });
+  return storage;
+}
+
 test('刪除家：從家出發的行程拿掉座標但照留，其他行程不動', () => {
-  const storage = new MemoryStorage();
+  const storage = withHome(new MemoryStorage());
   addPlan({ input: input({ originKind: 'home', origin: { lat: 25.03, lng: 121.56 } }), pin: pin() }, { storage, now: NOW, id: 'p-home' });
   addPlan({ input: input(), pin: pin() }, { storage, now: NOW, id: 'p-here' });
   assert.ok(forgetHomeOrigins({ storage, now: NOW }));
@@ -382,6 +387,23 @@ test('刪除家：從家出發的行程拿掉座標但照留，其他行程不�
   assert.equal(originReady(getPlan('p-home', { storage, now: NOW }).input), false);
   assert.deepEqual(getPlan('p-here', { storage, now: NOW }).input.origin, TAIPEI_STATION);
   assert.ok(!storage.getItem(KEY).includes('121.56'), '家的座標不留在儲存裡');
+});
+
+test('家已經刪掉（例如在別的分頁）：存或更新從家出發的行程時，不把舊的家的座標寫回去', () => {
+  const home = input({ originKind: 'home', origin: { lat: 25.03, lng: 121.56 } });
+  const kept = withHome(new MemoryStorage());
+  addPlan({ input: home, pin: pin() }, { storage: kept, now: NOW, id: 'p-home' });
+  assert.deepEqual(getPlan('p-home', { storage: kept, now: NOW }).input.origin, { lat: 25.03, lng: 121.56 });
+
+  const gone = new MemoryStorage();
+  addPlan({ input: home, pin: pin() }, { storage: gone, now: NOW, id: 'p-home' });
+  assert.deepEqual(getPlan('p-home', { storage: gone, now: NOW }).input.origin, {});
+  updatePlan('p-home', { input: home }, { storage: gone, now: NOW });
+  assert.deepEqual(getPlan('p-home', { storage: gone, now: NOW }).input.origin, {});
+  assert.ok(!gone.getItem(KEY).includes('121.56'));
+  // 不是從家出發的不受影響
+  addPlan({ input: input(), pin: pin() }, { storage: gone, now: NOW, id: 'p-here' });
+  assert.deepEqual(getPlan('p-here', { storage: gone, now: NOW }).input.origin, TAIPEI_STATION);
 });
 
 test('pin 跟地點對不起來時丟掉 pin，行程本身照留（打開時重新排）', () => {

@@ -117,11 +117,7 @@ export function createOriginPicker() {
     const before = JSON.stringify(settings.home ?? null);
     settings = loadSettings();
     if (JSON.stringify(settings.home ?? null) === before) return;
-    if (!settings.home) {
-      // 家在別的分頁被刪了：這個分頁記憶體裡從家出發的查詢和行程也一起忘掉（裡面有家的座標）。
-      if (getSearch()?.originKind === 'home') clearSearch();
-      resetPlanSessionIfHome();
-    }
+    // 家在別的分頁被刪了：記憶體裡從家出發的查詢和行程由 main.js 的監聽忘掉（不管停在哪一頁都要做）。
     if (kind === 'home' && !settings.home) {
       kind = 'current';
       memory.kind = kind;
