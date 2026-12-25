@@ -8,11 +8,13 @@
  *   並把網址改成實際顯示的那一個。
  */
 
-import { el, clear, closeDialog } from './ui.js';
+import { el, clear, closeDialog, toast } from './ui.js';
 import { readRoute, pushRoute, replaceRoute, onRouteChange, lookup, newInstance } from './route.js';
 import { rootUrl } from './api.js';
 import { startKeepAlive } from './keepalive.js';
 import { loadMeta } from './meta.js';
+import { adoptFamilyKeyFromUrl, onFamilyKeyChange, FAMILY_KEY_STORAGE } from './family-key.js';
+import { familyGate } from './family-gate.js';
 import { searchReady, getSearch, clearSearch } from './search.js';
 import { loadSettings, SETTINGS_BASE, SETTINGS_VERSION } from './store.js';
 import { homeView } from './views/home.js';
@@ -56,6 +58,22 @@ const VIEWS = {
 let currentView = 'home';
 let currentId = null;
 let firstRender = true;
+
+// 請使用者輸入家人通行碼的卡片放在這裡，在每個畫面的最上面；不用輸入時是空的。
+const gateSlot = el('div');
+
+function refreshGate() {
+  const gate = familyGate();
+  gateSlot.replaceChildren(...(gate ? [gate] : []));
+}
+
+/** 用家人給的連結（…#key=）打開時，記住通行碼。 */
+function adoptFamilyKey() {
+  const result = adoptFamilyKeyFromUrl(window);
+  if (result === 'saved') toast('這台裝置記住通行碼了');
+  else if (result === 'page-only') toast('這台裝置存不了通行碼，關掉這一頁之後要再打開一次連結', { error: true, duration: 6000 });
+  else if (result === 'invalid') toast('連結裡的通行碼不完整，請重新複製整個連結', { error: true, duration: 6000 });
+}
 
 /** 網址上的畫面 → 實際能顯示的畫面，和要帶的 id（只有用得到 id 的畫面才留著）。 */
 function resolveView(slug, id = null) {
@@ -120,7 +138,8 @@ function renderApp() {
     focusTitle: () => focusTitle(),
   };
   clear(app);
-  app.append(renderTopbar(), el('main', { class: 'main' }, VIEWS[currentView].build({ view: currentView, id: currentId }, ctx)), renderFooter());
+  refreshGate();
+  app.append(renderTopbar(), gateSlot, el('main', { class: 'main' }, VIEWS[currentView].build({ view: currentView, id: currentId }, ctx)), renderFooter());
   document.title = currentView === 'home' ? SITE_NAME : `${VIEWS[currentView].title}－${SITE_NAME}`;
   if (!firstRender) focusTitle();
   firstRender = false;
@@ -178,7 +197,22 @@ window.addEventListener('storage', (event) => {
   if (forgot) showFromUrl({ replace: true });
 });
 
+// 通行碼要在第一次送請求之前就拿到。頁面開著時再打開連結，瀏覽器只會換掉 # 後面的部分，不會重新載入。
+adoptFamilyKey();
+window.addEventListener('hashchange', adoptFamilyKey);
+
 showFromUrl({ replace: true });
+
+// 記住新的通行碼：整個畫面重畫，剛才失敗的查詢跟著重送。
+// ★ 後端說不對時只換卡片，不重畫：重畫會馬上用同一組再查一次，一直循環。
+onFamilyKeyChange((change) => {
+  if (change === 'saved') renderApp();
+  else refreshGate();
+});
+// 在別的分頁記住的（storage 事件只送到「其他」分頁）。
+window.addEventListener('storage', (event) => {
+  if (event.key === FAMILY_KEY_STORAGE) renderApp();
+});
 
 // 頁面一打開就叫醒後端，並先把類別、年齡段這些資料拿回來（失敗沒關係，用到的地方會再查）。
 startKeepAlive(rootUrl('/health'));

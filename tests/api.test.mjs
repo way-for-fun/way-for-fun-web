@@ -1,5 +1,6 @@
 // js/api.js 的 request()：2xx 卻讀不到完整的內容時不能當成功回 null；舊版 Safari 沒有
-// AbortSignal.any／timeout 時帶 signal 的請求照樣送得出去；呼叫端自己取消的原樣往上丟。
+// AbortSignal.any／timeout 時帶 signal 的請求照樣送得出去；呼叫端自己取消的原樣往上丟；
+// 有家人通行碼就帶上，後端說不對時記下來。
 //
 //     node --test          （在 repo 根目錄；不必安裝任何套件）
 //
@@ -8,6 +9,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+const stored = {};
 let respond = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
 
 for (const [name, value] of Object.entries({
@@ -16,11 +18,13 @@ for (const [name, value] of Object.entries({
     __WAY_FOR_FUN_API_HOST__: 'https://backend.example',
   },
   fetch: (url, init) => respond(url, init),
+  localStorage: { getItem: (key) => stored[key] ?? null, setItem: (key, value) => { stored[key] = value; } },
 })) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
 
 const { api, ApiError } = await import('../js/api.js');
+const { familyKeyProblem, saveFamilyKey } = await import('../js/family-key.js');
 
 test('2xx 但內容不是完整的 JSON：丟 ApiError，不回 null', async () => {
   respond = async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError('Unexpected end of JSON input'); } });
@@ -59,4 +63,24 @@ test('沒有 AbortSignal.any／timeout：帶 signal 的請求照樣送出，取�
   const pending = api.post('/api/geo/autocomplete', { input: '台北' }, { signal: ctrl2.signal });
   ctrl2.abort();
   await assert.rejects(pending, (err) => err.name === 'AbortError' && !(err instanceof ApiError));
+});
+
+test('家人通行碼：還沒有就不帶，有了就放在 Authorization；後端說不對就請使用者重新輸入', async () => {
+  const sent = [];
+  respond = async (url, init) => {
+    sent.push({ url: String(url), auth: init.headers.Authorization });
+    return { ok: true, status: 200, json: async () => ({}) };
+  };
+  await api.post('/api/recommend', {});
+  saveFamilyKey('K'.repeat(40));
+  await api.post('/api/plan', {});
+  assert.deepEqual(sent, [
+    { url: 'https://backend.example/way-for-fun/api/recommend', auth: undefined },
+    { url: 'https://backend.example/way-for-fun/api/plan', auth: `Bearer ${'K'.repeat(40)}` },
+  ]);
+  assert.equal(familyKeyProblem(), null);
+
+  respond = async () => ({ ok: false, status: 401, json: async () => ({ code: 'family_only', error: '這個網站只給家人使用' }) });
+  await assert.rejects(api.post('/api/recommend', {}), (err) => err.code === 'family_only');
+  assert.equal(familyKeyProblem(), 'rejected');
 });

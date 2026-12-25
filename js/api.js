@@ -4,6 +4,7 @@
  */
 
 import { timeoutSignal, anySignal } from './signals.js';
+import { loadFamilyKey, markFamilyKeyRejected } from './family-key.js';
 
 // 前端跑在 localhost 上就是本機開發，沒有第二種可能——正式站掛在
 // GitHub Pages 的網域下（way-for-fun.github.io）。
@@ -83,6 +84,9 @@ async function request(method, path, { body, signal } = {}) {
   const url = new URL(API_BASE + path, window.location.origin);
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  // 後端只回應帶著家人通行碼的請求（family-key.js）。還沒有就照樣送，由後端回 family_only。
+  const familyKey = loadFamilyKey();
+  if (familyKey) headers.Authorization = `Bearer ${familyKey}`;
 
   // 呼叫端給的 signal（換畫面時取消）與逾時，任何一個觸發都中止這個請求。
   // 舊版 Safari 沒有 AbortSignal.any／timeout，走 signals.js 的備援。
@@ -124,6 +128,7 @@ async function request(method, path, { body, signal } = {}) {
   }
 
   if (!res.ok) {
+    if (payload?.code === 'family_only') markFamilyKeyRejected(familyKey);
     throw new ApiError(res.status, payload?.error || `請求失敗（${res.status}）`, payload);
   }
   // ★ 2xx 卻讀不到完整的內容（傳到一半斷線、讀內容時剛好逾時、中間的代理回了不是 JSON 的 200），

@@ -46,7 +46,14 @@ GitHub Pages 不能自訂回應標頭，所以 Content-Security-Policy 和 Refer
 
 ### 為什麼資料只存在瀏覽器
 
-網站沒有登入，後端也不存任何使用者輸入。年齡、家、交通方式、存好的行程都只存在這台瀏覽器的 localStorage。存行程時只存「怎麼排」（地點代號、順序、每段的交通方式），不存時間表、Google 的地點名稱和營業時間：Google Maps Platform 的條款不允許保存這些內容，所以打開存下來的行程時會重新計算一次。
+網站沒有帳號，後端也不存任何使用者輸入。年齡、家、交通方式、存好的行程、家人通行碼都只存在這台瀏覽器的 localStorage。存行程時只存「怎麼排」（地點代號、順序、每段的交通方式），不存時間表、Google 的地點名稱和營業時間：Google Maps Platform 的條款不允許保存這些內容，所以打開存下來的行程時會重新計算一次。
+
+### 為什麼要家人通行碼
+
+推薦、排行程、地址查詢用的 Google 免費額度和資料庫時數，每個月都只有一份，所以後端只回應帶著家人通行碼的請求（`Authorization: Bearer <通行碼>`）。沒有登入畫面：用 `https://way-for-fun.github.io/way-for-fun-web/#key=<通行碼>` 打開一次，`js/family-key.js` 就存進 localStorage，並把它從網址列拿掉。
+
+- 還沒有通行碼時，每個畫面最上面會出現可以貼連結的欄位（`js/family-gate.js`）。加到主畫面的網站、通訊軟體裡的瀏覽器，儲存空間都跟平常的瀏覽器分開，所以在那裡要再貼一次。
+- 後端說通行碼不對時，只請使用者重新輸入，不刪掉原本的：後端的設定出錯時，不會讓每台裝置都把它弄丟。
 
 ### 為什麼同樣的條件不會再查一次
 
@@ -75,7 +82,9 @@ index.html            頁面骨架與部署設定（site-config JSON）
 style.css             設計 token 與元件樣式
 favicon.png           網站圖示（也當 iPhone 加到主畫面的圖示）
 icons/                裝飾用小圖（地點類別、交通方式、作息）和背景圖案，全是站內 SVG
-js/api.js             唯一呼叫 fetch 的地方（後端位址、逾時、錯誤）
+js/api.js             唯一呼叫 fetch 的地方（後端位址、逾時、通行碼、錯誤）
+js/family-key.js      家人通行碼：從連結讀出來、存在這台瀏覽器
+js/family-gate.js     請使用者貼上通行碼連結的欄位
 js/signals.js         AbortSignal.timeout／any 的替代寫法（舊版 Safari 沒有）
 js/route.js           ?view= 網址路由
 js/ui.js              建 DOM、toast、對話框
@@ -128,7 +137,7 @@ tests/                node --test 的測試
 python3 -m http.server 5173 --directory way-for-fun-web
 ```
 
-用瀏覽器打開 http://localhost:5173 。頁面在 localhost 上時，會自動打本機後端 `http://localhost:5010/way-for-fun`（router-backend 的本機預設位址，啟動方式見 router-backend 的 README）。要改打別的後端，在網址加上 `?apiBase=<後端位址含 /way-for-fun>`。
+用瀏覽器打開 http://localhost:5173 。頁面在 localhost 上時，會自動打本機後端 `http://localhost:5010/way-for-fun`（router-backend 的本機預設位址，啟動方式見 router-backend 的 README）。推薦和排行程要通行碼：本機後端的 `WAY_FOR_FUN__FAMILY_KEY` 設多少，就用 `http://localhost:5173/#key=<同一個值>` 打開一次。要改打別的後端，在網址加上 `?apiBase=<後端位址含 /way-for-fun>`。
 
 ### 3. 跑測試
 
@@ -154,7 +163,7 @@ node --test
 
 ### 3. 確認
 
-打開 https://way-for-fun.github.io/way-for-fun-web/ ，畫面出現「寶寶走走」；開瀏覽器的開發者工具，Console 沒有 Content-Security-Policy 的錯誤，也沒有找不到檔案（404）的錯誤。
+打開 `https://way-for-fun.github.io/way-for-fun-web/#key=<通行碼>`，畫面出現「寶寶走走」，沒有請你貼連結的欄位，網址列裡的通行碼也不見了；開瀏覽器的開發者工具，Console 沒有 Content-Security-Policy 的錯誤，也沒有找不到檔案（404）的錯誤。
 
 ## Part C. 設定總覽
 
@@ -216,7 +225,14 @@ Recommendation and planning requests carry the coordinates of the starting point
 
 ### Why Data Stays in the Browser
 
-There is no login, and the backend stores no user input. Age, home, transport modes and saved plans live only in this browser's localStorage. A saved plan stores only how it is arranged (place identifiers, order, transport mode per leg), not the timetable, Google place names or opening hours: the Google Maps Platform terms do not allow keeping that content, so opening a saved plan recomputes it.
+There are no accounts, and the backend stores no user input. Age, home, transport modes, saved plans and the family key live only in this browser's localStorage. A saved plan stores only how it is arranged (place identifiers, order, transport mode per leg), not the timetable, Google place names or opening hours: the Google Maps Platform terms do not allow keeping that content, so opening a saved plan recomputes it.
+
+### Why There Is a Family Key
+
+Recommendations, plans and address lookups use a Google free allowance and database hours that come only once a month, so the backend answers only requests that carry the family key (`Authorization: Bearer <key>`). There is no sign-in screen: open `https://way-for-fun.github.io/way-for-fun-web/#key=<key>` once, and `js/family-key.js` stores the key in localStorage and removes it from the address bar.
+
+- While there is no key, a field for pasting the link shows at the top of every screen (`js/family-gate.js`). A site added to the Home Screen and the browsers inside chat apps have storage separate from the normal browser, so the link has to be pasted there once more.
+- When the backend says the key is wrong, the site only asks for it again and keeps the stored one: a mistake in the backend's settings must not make every device lose its key.
 
 ### Why the Same Conditions Are Not Requested Twice
 
@@ -245,7 +261,9 @@ index.html            page shell and deployment settings (site-config JSON)
 style.css             design tokens and component styles
 favicon.png           site icon (also the iPhone home-screen icon)
 icons/                decorative icons (place categories, travel modes, routines) and the background pattern, all self-hosted SVG
-js/api.js             the only place that calls fetch (backend base, timeout, errors)
+js/api.js             the only place that calls fetch (backend base, timeout, family key, errors)
+js/family-key.js      the family key: read from the link, stored in this browser
+js/family-gate.js     the field for pasting the family link
 js/signals.js         fallbacks for AbortSignal.timeout/any (missing in older Safari)
 js/route.js           ?view= URL routing
 js/ui.js              DOM building, toasts, dialogs
@@ -298,7 +316,7 @@ From the root of the `way-for-fun` meta repo:
 python3 -m http.server 5173 --directory way-for-fun-web
 ```
 
-Open http://localhost:5173 . On localhost the page automatically calls the local backend at `http://localhost:5010/way-for-fun` (router-backend's local default; see the router-backend README to start it). To use another backend, add `?apiBase=<backend base including /way-for-fun>` to the URL.
+Open http://localhost:5173 . On localhost the page automatically calls the local backend at `http://localhost:5010/way-for-fun` (router-backend's local default; see the router-backend README to start it). Recommendations and plans need the family key: whatever the local backend's `WAY_FOR_FUN__FAMILY_KEY` is, open `http://localhost:5173/#key=<the same value>` once. To use another backend, add `?apiBase=<backend base including /way-for-fun>` to the URL.
 
 ### 3. Run the Tests
 
@@ -324,7 +342,7 @@ Pushing to `main` publishes automatically. Progress is under "pages build and de
 
 ### 3. Verify
 
-Open https://way-for-fun.github.io/way-for-fun-web/ : the page shows 寶寶走走, and the browser developer console shows no Content-Security-Policy errors and no missing-file (404) errors.
+Open `https://way-for-fun.github.io/way-for-fun-web/#key=<key>`: the page shows 寶寶走走 without the field asking for the link, the key is gone from the address bar, and the browser developer console shows no Content-Security-Policy errors and no missing-file (404) errors.
 
 ## Part C. Settings Reference
 
