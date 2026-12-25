@@ -334,7 +334,7 @@ export function recommendView(_route, ctx) {
   }
 
   function renderError(err) {
-    const retry = !(err instanceof ApiError && ['bad_request', 'quota_exceeded', 'monthly_limit'].includes(err.code));
+    const retry = !(err instanceof ApiError && ['bad_request', 'quota_exceeded', 'monthly_limit', 'family_only'].includes(err.code));
     root.replaceChildren(
       title,
       el('div', { class: 'notice notice--danger', role: 'alert' }, errorMessage(err)),

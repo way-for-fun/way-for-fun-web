@@ -263,6 +263,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   gap: 8px;
 }
 .card--flat { background: var(--surface-2); border-color: transparent; box-shadow: none; }
+/* 請使用者輸入家人通行碼的卡片（js/family-gate.js），在頂端列和畫面之間 */
+.family-gate { margin: 20px var(--pad) 0; }
 .list { display: flex; flex-direction: column; gap: 14px; }
 
 .notice {

@@ -555,7 +555,7 @@ export function planView(route, ctx) {
 
   function renderError(err) {
     const code = err instanceof ApiError ? err.code : null;
-    const retry = !(code === 'bad_request' || code === 'quota_exceeded' || code === 'monthly_limit');
+    const retry = !['bad_request', 'quota_exceeded', 'monthly_limit', 'family_only'].includes(code);
     show(
       el('div', { class: 'notice notice--danger', role: 'alert' }, errorMessage(err)),
       code === 'rate_limited' && el('p', { class: 'small faint' }, '等一分鐘再按「再試一次」。'),
