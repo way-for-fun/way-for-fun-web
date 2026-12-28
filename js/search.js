@@ -103,6 +103,14 @@ export function fetchResult(search, post) {
   return mine.promise;
 }
 
+/**
+ * 不再等還沒回來的那一個，下一次 fetchResult 送新的請求。記住新的通行碼時呼叫：路上的那一個是用舊的
+ * （或沒有）通行碼送的，沿用它只會等到「只給家人使用」。
+ */
+export function forgetPending() {
+  pending = null;
+}
+
 /** 丟掉這組條件的結果，讓下一次 fetchResult 重新查（結果不完整時的「重新查詢」）。 */
 export function forgetResult(search) {
   if (lastResult && lastResult.key === keyOf(search)) lastResult = null;

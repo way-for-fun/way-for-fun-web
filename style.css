@@ -58,6 +58,8 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-text-size-adjust: 100%;
+  /* 外來的名稱可能是一長串沒有空格的字：斷行，不把整頁撐寬。 */
+  overflow-wrap: break-word;
 }
 
 a { color: var(--accent-strong); }
@@ -456,7 +458,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 
 .place { gap: 10px; }
 .place__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.place__name { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+/* 名稱可能是一長串沒有空格的英文：縮得下去、也斷得開，不把整頁撐寬。 */
+.place__name { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 /* 地點名稱前的類別小圖：圓形粉色底（親子館是小房子、公園是樹⋯，對照見 js/icons.js） */
 .cat-icon {
   flex: none;
@@ -581,7 +584,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 44px
 }
 /* 時間表每一項標題前的小圖（交通方式、小睡的月亮、餵奶的奶瓶⋯） */
 .tl__icon { width: 26px; height: 26px; flex: none; vertical-align: middle; }
-.tl__title, .tl--routine .routine__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* anywhere：直接放在 flex 裡的文字，只有這個寫法縮得下去（作息的「在<地點名稱>」可能很長）。 */
+.tl__title, .tl--routine .routine__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
 .tl__time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-soft); padding-top: 2px; }
 .tl__body { min-width: 0; margin-left: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tl__title { font-weight: 700; }

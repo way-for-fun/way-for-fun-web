@@ -235,11 +235,17 @@ export function homeView(_route, ctx) {
 
     let origin = null;
     let originFailed = false;
+    // 確認出發地有時要等後端（用地址設定的家，座標過了 30 天）。送出去的是按下去那一刻的條件，
+    // 所以等的時候鎖住表單：讓人改了卻沒有算進去，結果會跟畫面上選的不一樣。
+    const fields = [ageField, originField, modesField, dateField];
+    for (const f of fields) f.node.inert = true;
     try {
       origin = await picker.resolve();
     } catch (err) {
       picker.showError(errorMessage(err));
       originFailed = true;
+    } finally {
+      for (const f of fields) f.node.inert = false;
     }
     if (!isCurrent(ctx.instance)) return;
 

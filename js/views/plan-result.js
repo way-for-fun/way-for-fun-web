@@ -10,6 +10,8 @@
  *   https://www.google.com/maps/ 開頭的網址。展開的路線地圖用 Maps Embed（maps.js），座標從那個
  *   導航網址讀出來——時間軸本身不帶座標，也不另外存。
  * ★ 走路的路段標「Beta」並附 Google 規定的警語。
+ * ★ 後端不知道從哪裡出發，路段的兩端一律叫「家」（key 是 home）。畫面上寫實際的出發地（originText）：
+ *   從目前位置或輸入的地址出發時，寫成「家」是錯的。
  * ★ 作息建議（餵奶、小睡、午餐、休息）照時間插進時間軸：放在開始時間之前最後一個項目的後面，
  *   例如「開車途中小睡」就接在那一段交通的後面。
  */
@@ -88,10 +90,11 @@ function rideLine(r) {
   ]);
 }
 
-function segmentNode(seg, leg, index, fetchCar) {
-  const fromName = leg.from?.name ?? '';
-  const toName = seg.to?.name ?? leg.to?.name ?? '';
-  const title = `${seg.label}：${seg.from?.name ?? fromName} → ${toName}`;
+function segmentNode(seg, leg, index, fetchCar, originText) {
+  const nameOf = (place) => (place?.key === 'home' ? originText : place?.name ?? '');
+  const fromName = nameOf(seg.from ?? leg.from);
+  const toName = nameOf(seg.to ?? leg.to);
+  const title = `${seg.label}：${fromName} → ${toName}`;
   const map = routeMap(seg, title);
   // Google 條款：所有步行路線都要附 Beta 警語，「步行即可」的那幾段也一樣。
   const walkBeta = seg.mode === 'walk';
@@ -109,7 +112,7 @@ function segmentNode(seg, leg, index, fetchCar) {
       walkBeta && el('span', { class: 'tag tag--warn' }, 'Beta'),
       seg.verified === false && el('span', { class: 'tag' }, '估計'),
     ]),
-    el('div', { class: 'small' }, `${seg.from?.name ?? fromName} → ${toName}`),
+    el('div', { class: 'small' }, `${fromName} → ${toName}`),
     el('div', {}, parts),
     seg.transit && el('div', { class: 'transit' }, [
       el('ul', { class: 'rides' }, (seg.transit.rides ?? []).map(rideLine)),
@@ -124,7 +127,7 @@ function segmentNode(seg, leg, index, fetchCar) {
   ]);
 }
 
-function legNode(leg) {
+function legNode(leg, originText) {
   return el('li', { class: 'tl tl--leg' }, [
     el('div', { class: 'tl__time' }, leg.depart),
     el('div', { class: 'tl__body' }, [
@@ -135,7 +138,7 @@ function legNode(leg) {
         googleMark(),
       ]),
       leg.fetch_car && leg.note && el('div', { class: 'small' }, leg.note),
-      el('ol', { class: 'segments' }, (leg.segments ?? []).map((seg, i) => segmentNode(seg, leg, i, leg.fetch_car))),
+      el('ol', { class: 'segments' }, (leg.segments ?? []).map((seg, i) => segmentNode(seg, leg, i, leg.fetch_car, originText))),
       leg.home_buffer_minutes > 0 && el('div', { class: 'small faint' },
         `最後開車回家多留 ${minutesText(leg.home_buffer_minutes)}（路況可能比預期慢）`),
     ]),
@@ -208,7 +211,7 @@ function timelineNode(data, originText) {
           el('div', { class: 'tl__body tl__title' }, [decoIcon('house'), `出門（${originText}）`]),
         ]);
       case 'leg':
-        return legNode(item);
+        return legNode(item, originText);
       case 'stop':
         return stopNode(item);
       case 'routine':
@@ -230,6 +233,15 @@ function timelineNode(data, originText) {
 
 // ── 摘要、其他方案、提醒 ──────────────────────────────────
 
+/** 總步行包含走到車站與轉乘。沒有確認過的搭車路段不知道要走多遠，要講出來，不能寫成不用走。 */
+function walkText(data) {
+  const unknown = (data.timeline ?? []).some((t) => t.type === 'leg' && (t.segments ?? []).some((s) => s.mode === 'transit' && !s.transit));
+  const walk = data.summary?.walk_m ?? 0;
+  const text = walk > 0 ? `總步行 ${metersText(walk)}` : '不用走路的路段';
+  if (!unknown) return text;
+  return walk > 0 ? `${text}（不含還沒確認的搭車路段）` : '搭車路段要走多遠還沒確認';
+}
+
 function summaryNode(data, { ageText }) {
   const s = data.summary ?? {};
   const limit = s.limit_minutes ?? 240;
@@ -241,7 +253,7 @@ function summaryNode(data, { ageText }) {
       googleMark(),
     ]),
     el('div', {}, `${s.depart} 出門・${s.home} 到家`),
-    el('div', {}, s.walk_m > 0 ? `總步行 ${metersText(s.walk_m)}` : '不用走路的路段'),
+    el('div', {}, walkText(data)),
     s.wait_minutes > 0 && el('div', { class: 'small faint' }, `等開門、等場次共 ${minutesText(s.wait_minutes)}`),
   ]);
 }

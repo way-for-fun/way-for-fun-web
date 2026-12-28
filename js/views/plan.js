@@ -63,8 +63,11 @@ let routineOpen = false;
  *   bestPin: 「回到最好的方案」用的 pin
  *   viewingAlt: 目前看的是其他方案
  *   selectionKey: 從勾選來的時候，勾選的是哪些地點（勾選變了就回到設定畫面）
+ *   searchKey: 從勾選來的時候，當時的查詢條件（換了日期、出發地、交通方式或年齡，就不是同一份行程）
  *   stayDefaults: key → 預設停留（「停留縮到最短」的建議用）
- *   data:   最後一次的結果
+ *   data:   最後一次要的那一份結果；還沒有回來是 null，不留上一份：留著的話，離開再回來會看到舊的，存下的卻是新的
+ *   body:   最後要的那一份的請求內容
+ *   asked:  最後要的那一份還算數（在等，或已經有結果）。回到這個畫面時接著等或直接顯示
  */
 let session = null;
 
@@ -93,6 +96,10 @@ export function resetPlanSessionIfHome() {
 }
 
 const keysOf = (list) => list.map((x) => x.key).sort().join('|');
+
+/** 這次的行程是不是用現在的查詢條件、現在勾選的地點要的。 */
+const sameSelection = () => session?.source === 'selection' && session.selectionKey === keysOf(selectedPlaces())
+  && session.searchKey === JSON.stringify(getSearch());
 
 /**
  * `?view=plan`（沒有 id）能不能顯示：有勾選的地點。勾選全部拿掉之後用上一頁／下一頁回來，
@@ -488,7 +495,8 @@ export function planView(route, ctx) {
       const wishes = Object.fromEntries(stops.map((st) => [st.key, st.stay_minutes ?? stayDefaults[st.key]]));
       session = {
         source: 'selection', planId, input, pin: null,
-        bestPin: null, viewingAlt: false, selectionKey: keysOf(places), stayDefaults, wishes, data: null,
+        bestPin: null, viewingAlt: false, selectionKey: keysOf(places), searchKey: JSON.stringify(search),
+        stayDefaults, wishes, data: null,
       };
       run();
     }
@@ -513,8 +521,10 @@ export function planView(route, ctx) {
   function run() {
     const body = buildPlanBody(session.input, session.pin);
     const cached = cachedPlan(body);
+    session.asked = true;
+    session.body = body;
+    session.data = cached;
     if (cached) {
-      session.data = cached;
       renderResult();
       // 按的按鈕（例如「回到最好的方案」）被換掉了：焦點和捲動回到標題。
       window.scrollTo(0, 0);
@@ -530,8 +540,10 @@ export function planView(route, ctx) {
     const mine = session;
     fetchPlan(body, () => api.post('/api/plan', body)).then((data) => {
       clearTimeout(slow);
-      if (session === mine) session.data = data;
-      if (!isCurrent(ctx.instance) || session !== mine) return;
+      // 等的時候又要了另一份：晚回來的不算。
+      if (session !== mine || mine.body !== body) return;
+      session.data = data;
+      if (!isCurrent(ctx.instance)) return;
       try {
         renderResult();
       } catch (err) {
@@ -541,16 +553,25 @@ export function planView(route, ctx) {
       ctx.focusTitle?.();
     }, (err) => {
       clearTimeout(slow);
-      if (!isCurrent(ctx.instance) || session !== mine) return;
+      if (session !== mine || mine.body !== body) return;
+      // 通行碼不對的還算數：記住新的通行碼之後，main.js 重畫這個畫面，就會用新的再要一次。
+      session.asked = err instanceof ApiError && err.code === 'family_only';
+      if (!isCurrent(ctx.instance)) return;
       renderError(err);
       ctx.focusTitle?.();
     });
   }
 
+  /** 回到最後要的那一份：有結果就直接顯示，還沒有就接著等（同一份內容不會重送）。 */
+  function resume() {
+    if (session.data) renderResult();
+    else run();
+  }
+
   function backButton() {
     return session?.source === 'saved'
       ? el('button', { type: 'button', class: 'btn btn--ghost btn--small', onClick: () => ctx.go('saved') }, '回存好的行程')
-      : el('button', { type: 'button', class: 'btn btn--ghost btn--small', onClick: () => { session.data = null; renderSetup(); ctx.focusTitle?.(); } }, '修改設定');
+      : el('button', { type: 'button', class: 'btn btn--ghost btn--small', onClick: () => { session.data = null; session.asked = false; renderSetup(); ctx.focusTitle?.(); } }, '修改設定');
   }
 
   function renderError(err) {
@@ -558,25 +579,30 @@ export function planView(route, ctx) {
     const retry = !['bad_request', 'quota_exceeded', 'monthly_limit', 'family_only'].includes(code);
     show(
       el('div', { class: 'notice notice--danger', role: 'alert' }, errorMessage(err)),
-      code === 'rate_limited' && el('p', { class: 'small faint' }, '等一分鐘再按「再試一次」。'),
       el('div', { class: 'row wrap' }, [
         retry && el('button', { type: 'button', class: 'btn btn--primary btn--small', onClick: run }, '再試一次'),
-        session?.source === 'saved' && code === 'bad_request' && el('button', {
-          type: 'button',
-          class: 'btn btn--primary btn--small',
-          onClick: () => {
-            const p = getPlan(session.planId);
-            if (!p) {
-              toast('找不到這個行程，可能已經刪掉了');
-              ctx.go('saved');
-              return;
-            }
-            askDate(p, true);
-          },
-        }, '換一天'),
+        code === 'bad_request' && changeDateButton('btn--primary', true),
         backButton(),
       ]),
     );
+  }
+
+  /** 打開存好的行程時可以換一天，用同樣的順序和交通方式重新排。force：原本的日期不能用了，先填預設的出遊日。 */
+  function changeDateButton(style, force = false) {
+    if (session?.source !== 'saved') return null;
+    return el('button', {
+      type: 'button',
+      class: `btn ${style} btn--small`,
+      onClick: () => {
+        const p = getPlan(session.planId);
+        if (!p) {
+          toast('找不到這個行程，可能已經刪掉了');
+          ctx.go('saved');
+          return;
+        }
+        askDate(p, force);
+      },
+    }, '換一天');
   }
 
   function stayOf(stop) {
@@ -636,6 +662,7 @@ export function planView(route, ctx) {
           run();
         },
       }, '重新查交通'),
+      changeDateButton('btn--ghost'),
       backButton(),
     ]);
   }
@@ -860,14 +887,14 @@ export function planView(route, ctx) {
 
   // ── 進入畫面 ──
 
-  if (route.id && session?.source === 'selection' && session.planId === route.id && session.data) {
+  if (route.id && session?.source === 'selection' && session.planId === route.id && session.asked) {
     // 這個分頁剛排好、存下的行程（網址已經換成它的 id）：直接顯示，還可以「修改設定」。
-    renderResult();
+    resume();
   } else if (route.id) {
     show(spinner('打開存好的行程…'));
     openSaved(route.id);
-  } else if (session?.source === 'selection' && session.data && keysOf(selectedPlaces()) === session.selectionKey) {
-    renderResult();
+  } else if (sameSelection() && session.asked) {
+    resume();
   } else {
     renderSetup();
   }

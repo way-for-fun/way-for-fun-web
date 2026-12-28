@@ -38,6 +38,7 @@ import { normalizeRoutine, routineBody, isHhmm, toMinutes } from './routine.js';
 
 export const PLANS_BASE = 'way-for-fun:plans';
 export const PLANS_VERSION = 1;
+export const PLANS_KEY = `${PLANS_BASE}:v${PLANS_VERSION}`;
 export const MAX_PLANS = 50;
 export const MAX_STOPS = 6;
 export const STAY_RANGE = [15, 480];
@@ -281,6 +282,11 @@ export function fetchPlan(body, post) {
 /** 丟掉這份內容的結果（「重新排」：Google 的路況、班次可能變了）。 */
 export function forgetPlan(body) {
   results.delete(planKey(body));
+}
+
+/** 不再等還沒回來的，下一次 fetchPlan 送新的請求（記住新的通行碼時，理由見 search.js 的 forgetPending）。 */
+export function forgetPendingPlans() {
+  pendingPlans.clear();
 }
 
 /** 全部忘掉（測試用；刪除家之後也不該留著有家的座標的結果）。 */
