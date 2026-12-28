@@ -43,6 +43,7 @@ const KINDS = [
 ];
 
 // 「用我現在的位置」：要高精度，最多等 15 秒，5 分鐘內抓過的位置可以直接用。
+// ★ 按「重新取得」時不行（maximumAge: 0）：照說明打開「精確位置」、或換了地方之後再按，拿到的不能還是舊的。
 const GEO_OPTIONS = { enableHighAccuracy: true, timeout: 15_000, maximumAge: 5 * 60_000 };
 const IMPRECISE_METERS = 1000;
 const SUGGEST_DELAY_MS = 300;
@@ -311,7 +312,7 @@ export function createOriginPicker() {
         };
         if (kind === 'current') render();
       },
-      GEO_OPTIONS,
+      memory.current ? { ...GEO_OPTIONS, maximumAge: 0 } : GEO_OPTIONS,
     );
   }
 

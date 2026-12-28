@@ -21,7 +21,7 @@
 
 ```
 way-for-fun/                 meta repo（本身不部署）
-  docs/SPEC_DRAFT.md         規格
+  spec/SPEC_DRAFT.md         規格
   way-for-fun-web/           ← 這個 repo：前端，部署到 GitHub Pages
   router-backend/            後端（apps/way_for_fun），部署到 Render
 ```
@@ -200,7 +200,7 @@ A purely static single-page site. Screens, input validation and saved plans live
 
 ```
 way-for-fun/                 meta repo (not deployed)
-  docs/SPEC_DRAFT.md         specification
+  spec/SPEC_DRAFT.md         specification
   way-for-fun-web/           ← this repo: frontend, deployed to GitHub Pages
   router-backend/            backend (apps/way_for_fun), deployed to Render
 ```

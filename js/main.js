@@ -15,14 +15,14 @@ import { startKeepAlive } from './keepalive.js';
 import { loadMeta } from './meta.js';
 import { adoptFamilyKeyFromUrl, onFamilyKeyChange, FAMILY_KEY_STORAGE } from './family-key.js';
 import { familyGate } from './family-gate.js';
-import { searchReady, getSearch, clearSearch } from './search.js';
+import { searchReady, getSearch, clearSearch, forgetPending } from './search.js';
 import { loadSettings, SETTINGS_BASE, SETTINGS_VERSION } from './store.js';
 import { homeView } from './views/home.js';
 import { recommendView } from './views/recommend.js';
 import { planView, planReady, resetPlanSessionIfHome } from './views/plan.js';
 import { savedView } from './views/saved.js';
 import { sourcesView } from './views/sources.js';
-import { getPlan, loadPlans } from './plans.js';
+import { getPlan, loadPlans, forgetPendingPlans } from './plans.js';
 
 const app = document.getElementById('app');
 
@@ -203,15 +203,20 @@ window.addEventListener('hashchange', adoptFamilyKey);
 
 showFromUrl({ replace: true });
 
-// 記住新的通行碼：整個畫面重畫，剛才失敗的查詢跟著重送。
+// 記住新的通行碼：整個畫面重畫，剛才失敗的、還在等回答的查詢都用新的通行碼重送。
 // ★ 後端說不對時只換卡片，不重畫：重畫會馬上用同一組再查一次，一直循環。
+function useNewFamilyKey() {
+  forgetPending();
+  forgetPendingPlans();
+  renderApp();
+}
 onFamilyKeyChange((change) => {
-  if (change === 'saved') renderApp();
+  if (change === 'saved') useNewFamilyKey();
   else refreshGate();
 });
 // 在別的分頁記住的（storage 事件只送到「其他」分頁）。
 window.addEventListener('storage', (event) => {
-  if (event.key === FAMILY_KEY_STORAGE) renderApp();
+  if (event.key === FAMILY_KEY_STORAGE) useNewFamilyKey();
 });
 
 // 頁面一打開就叫醒後端，並先把類別、年齡段這些資料拿回來（失敗沒關係，用到的地方會再查）。

@@ -5,11 +5,13 @@
  *   所以清單上只寫名稱、日期、地點數和交通方式；打開時才向後端重新排、拿回名稱和時間。
  * ★ 刪除要先確認（按下去就回不來）；改名就地改，Enter 存、Esc 取消。
  * ★ iPhone 的 Safari 7 天沒打開這個網站會清掉這些資料：清單上提醒「加到主畫面」。
+ * ★ 別的分頁存、改名或刪了行程，清單跟著重畫（storage 事件只送到「其他」分頁）：清單停在舊的，
+ *   按「打開」會打開已經刪掉的行程，什麼都不會發生。正在改名時先不重畫，打到一半的字才不會不見。
  */
 
 import { el, confirmDialog, toast } from '../ui.js';
 import { titleWith } from '../icons.js';
-import { loadPlans, renamePlan, deletePlan, planName, MAX_NAME_CHARS } from '../plans.js';
+import { loadPlans, getPlan, renamePlan, deletePlan, planName, MAX_NAME_CHARS, PLANS_KEY } from '../plans.js';
 import { dateLabel, todayTaipei } from '../dates.js';
 
 const MODE_LABELS = { drive: '開車', bus: '公車', metro: '捷運', walk: '走路' };
@@ -20,6 +22,9 @@ function savedTimeText(iso) {
   const hm = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
   return `${dateLabel(day)} ${hm}`;
 }
+
+// 畫面上同時只有一份清單：建新的時拿掉舊的監聽。
+let storageListener = null;
 
 export function savedView(_route, ctx) {
   const root = el('div', { class: 'section' });
@@ -89,6 +94,11 @@ export function savedView(_route, ctx) {
     };
     const save = () => {
       const { plan, saved } = renamePlan(p.id, input.value);
+      if (!plan && !getPlan(p.id)) {
+        toast('找不到這個行程，可能已經刪掉了', { error: true });
+        done();
+        return;
+      }
       if (!plan) {
         error.textContent = '名稱不能空白';
         error.hidden = false;
@@ -134,6 +144,12 @@ export function savedView(_route, ctx) {
   }
 
   const isConnected = () => root.isConnected;
+
+  if (storageListener) window.removeEventListener('storage', storageListener);
+  storageListener = (event) => {
+    if (isConnected() && editing === null && (event.key === null || event.key === PLANS_KEY)) render();
+  };
+  window.addEventListener('storage', storageListener);
 
   render();
   return root;
